@@ -32,6 +32,13 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     # mf = scf.GHF(mol).x2c()
 
     # mf = scf.GHF(mol)
+        
+    # mf.kernel()
+    # print("PySCF SCF energy:", mf.e_tot)
+    # print("PySCF electronic:", mf.e_tot - mf.energy_nuc())
+    # coeff=np.array(mf.mo_coeff, dtype=complex)
+    # e_nuc=mf.energy_nuc()
+
 
 
     mf = scf.UHF(mol)
@@ -90,9 +97,9 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
         {"n_layers": 1, "is_spin_conserving" : True},
         include_active_kappa=True,
     )
-    print('is spin-conserving = true')
-    # ny_theta_real = np.random.uniform(-0.05, 0.05, len(WF.thetas))
-    # ny_theta_imag = [0.0] * len(WF.thetas)
+    np.random.seed(42)
+    ny_theta_real = np.random.uniform(-0.05, 0.05, len(WF.thetas))
+    ny_theta_imag = [0.0] * len(WF.thetas)
 
     # ingen spin-flip i optimeringen 
     keep = [p % 2 == q % 2 for (p, q) in WF.kappa_spin_idx]       # kun spin-bevarende rotationer
@@ -106,7 +113,7 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     "  q'er i LR:", len(WF.kappa_no_activeactive_spin_idx))   # LR-listen er uændret
 
 
-    # WF.set_thetas(ny_theta_real, ny_theta_imag)
+    WF.set_thetas(ny_theta_real, ny_theta_imag)
 
     # WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
 
@@ -114,13 +121,13 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
 
     # print(WF.c_mo)
     print(WF.kappa_spin_idx)
-    WF.run_wf_optimization_2step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
-    # np.savez(
-    #     "H3_no_spinflip_LR2.npz",
-    #     c_mo=WF.c_mo,
-    #     thetas_real=WF.thetas_real,
-    #     thetas_imag=WF.thetas_imag
-    #     )
+    WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
+    np.savez(
+        "H3_no_spinflip_LR2.npz",
+        c_mo=WF.c_mo,
+        thetas_real=WF.thetas_real,
+        thetas_imag=WF.thetas_imag
+        )
 
     print("E_opt:", WF._energy_elec)
     # print("E_opt: (+nuc!)", WF._energy_elec + e_nuc)
@@ -132,10 +139,10 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     # dip_ao = build_x2c_pc_operator(mf, mol, "int1e_r", 'int1e_sprsp', c, x2c=False, picture_change=True)
 
     # Ingen spin-flip i LR-delen husk også at ændre i baseclass
-    keep = [p % 2 == q % 2 for (p, q) in WF.kappa_no_activeactive_spin_idx]
-    WF.kappa_no_activeactive_spin_idx = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx, keep) if k]
-    WF.kappa_no_activeactive_spin_idx_dagger = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx_dagger, keep) if k]
-    print("q'er tilbage:", len(WF.kappa_no_activeactive_spin_idx))
+    # keep = [p % 2 == q % 2 for (p, q) in WF.kappa_no_activeactive_spin_idx]
+    # WF.kappa_no_activeactive_spin_idx = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx, keep) if k]
+    # WF.kappa_no_activeactive_spin_idx_dagger = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx_dagger, keep) if k]
+    # print("q'er tilbage:", len(WF.kappa_no_activeactive_spin_idx))
 
     "Calculate Excitation energies"
     LR = generalized_naive.LinearResponse(WF, excitations="sd")

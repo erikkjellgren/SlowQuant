@@ -179,7 +179,7 @@ def gtUPS(
     else:
         skip_last_singles = False
 
-    qc = HartreeFock(num_spin_orbs, (0, 0), mapper)  # empty circuit with qubit number based on mapper
+    qc = HartreeFock(num_spin_orbs//2, (0, 0), mapper)  # empty circuit with qubit number based on mapper
     grad_param_R_r = {}
     grad_param_R_phi = {}
     idx = 0
