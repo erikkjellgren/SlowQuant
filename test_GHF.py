@@ -31,7 +31,10 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     # mf = scf.GHF(mol).x2c1e()
     # mf = scf.GHF(mol).x2c()
 
-    mf = scf.GHF(mol)
+    # mf = scf.GHF(mol)
+
+
+    mf = scf.UHF(mol)
 
     mf.conv_tol_grad = 1e-8 #gradient tolerance form PYSCF
     mf.conv_tol =1e-10
@@ -39,13 +42,24 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
 
     # mf.scf()
     mf.kernel()
-    print("PySCF SCF energy:", mf.e_tot)
-    print("PySCF electronic:", mf.e_tot - mf.energy_nuc())
-    coeff=np.array(mf.mo_coeff, dtype=complex)
-    # print(np.round(np.array(mf.mo_coeff),3))
+    C_a, C_b = mf.mo_coeff               # hver (nao, nmo)
 
-    e_nuc=mf.energy_nuc()
-    print(e_nuc)
+    # 2) UHF -> spinor-format: α i lige kolonner (øverste AO-blok), β i ulige kolonner (nederste AO-blok)
+    nao, nmo = C_a.shape
+    C_spinor = np.zeros((2 * nao, 2 * nmo), dtype=complex)
+    C_spinor[:nao, 0::2] = C_a
+    C_spinor[nao:, 1::2] = C_b
+
+
+
+
+    # print("PySCF SCF energy:", mf.e_tot)
+    # print("PySCF electronic:", mf.e_tot - mf.energy_nuc())
+    # coeff=np.array(mf.mo_coeff, dtype=complex)
+    # # print(np.round(np.array(mf.mo_coeff),3))
+
+    # e_nuc=mf.energy_nuc()
+    # print(e_nuc)
     
     # Small step
     # eps = 0.07
@@ -61,22 +75,22 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
 
     # print(c_u)
     # # Slowquant
-    data = np.load("data_H3_UCCSD_03.npz")
-    c_mo, thetas_real, thetas_imag = data["c_mo"], data["thetas_real"], data["thetas_imag"]
-    coeff=np.array(c_mo, dtype=complex)
+    # data = np.load("data_H3_UCCSD_03.npz")
+    # c_mo, thetas_real, thetas_imag = data["c_mo"], data["thetas_real"], data["thetas_imag"]
+    # coeff=np.array(c_mo, dtype=complex)
 
     
     WF =GeneralizedWaveFunctionUPS(
         # mol.nelectron,
         active_space,
-        coeff,
+        C_spinor,
         mol,
         "fUCCSD",
         False, #Do x2c
-        {"n_layers": 1, "is_spin_conserving" : False},
+        {"n_layers": 1, "is_spin_conserving" : True},
         include_active_kappa=True,
     )
-
+    print('is spin-conserving = true')
     # ny_theta_real = np.random.uniform(-0.05, 0.05, len(WF.thetas))
     # ny_theta_imag = [0.0] * len(WF.thetas)
 
@@ -92,7 +106,7 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     "  q'er i LR:", len(WF.kappa_no_activeactive_spin_idx))   # LR-listen er uændret
 
 
-    # WF.set_thetas(thetas_real, thetas_imag)
+    # WF.set_thetas(ny_theta_real, ny_theta_imag)
 
     # WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
 
@@ -101,15 +115,14 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     # print(WF.c_mo)
     print(WF.kappa_spin_idx)
     WF.run_wf_optimization_2step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
-    print(WF.kappa_spin_idx)
-    np.savez(
-        "H3_no_spinflip_optimization.npz",
-        c_mo=WF.c_mo,
-        thetas_real=WF.thetas_real,
-        thetas_imag=WF.thetas_imag
-        )
+    # np.savez(
+    #     "H3_no_spinflip_LR2.npz",
+    #     c_mo=WF.c_mo,
+    #     thetas_real=WF.thetas_real,
+    #     thetas_imag=WF.thetas_imag
+    #     )
 
-    # print("E_opt:", WF._energy_elec)
+    print("E_opt:", WF._energy_elec)
     # print("E_opt: (+nuc!)", WF._energy_elec + e_nuc)
     
     # print(WF.ci_coeffs)
@@ -118,11 +131,11 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     
     # dip_ao = build_x2c_pc_operator(mf, mol, "int1e_r", 'int1e_sprsp', c, x2c=False, picture_change=True)
 
-    #Ingen spin-flip i LR-delen husk også at ændre i baseclass
-    # keep = [p % 2 == q % 2 for (p, q) in WF.kappa_no_activeactive_spin_idx]
-    # WF.kappa_no_activeactive_spin_idx = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx, keep) if k]
-    # WF.kappa_no_activeactive_spin_idx_dagger = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx_dagger, keep) if k]
-    # print("q'er tilbage:", len(WF.kappa_no_activeactive_spin_idx))
+    # Ingen spin-flip i LR-delen husk også at ændre i baseclass
+    keep = [p % 2 == q % 2 for (p, q) in WF.kappa_no_activeactive_spin_idx]
+    WF.kappa_no_activeactive_spin_idx = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx, keep) if k]
+    WF.kappa_no_activeactive_spin_idx_dagger = [pq for pq, k in zip(WF.kappa_no_activeactive_spin_idx_dagger, keep) if k]
+    print("q'er tilbage:", len(WF.kappa_no_activeactive_spin_idx))
 
     "Calculate Excitation energies"
     LR = generalized_naive.LinearResponse(WF, excitations="sd")

@@ -72,14 +72,10 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     props = GeneralizedProperties(WF, mol, mf, x2c=True, picture_change=True, spin_free=False, c=c)
 
     "Electric field gradients"
-    # efg = props.electric_field_gradient()
-    exi=props.excitation_energies()
-    os=props.oscillator_strengths()
+    efg = props.electric_field_gradient()
+    # exi=props.excitation_energies()
+    # os=props.oscillator_strengths()
     # dip_mol=props.dipole_moment()
-    props.get_states(f_min=0.1, n_top=3, w_min=0.02, omega_max_eV=30)
-    print(exi)
-    print(os)
-    # print(states)
 
 from pyscf.gto.basis import load
 import pyscf.gto as gto
