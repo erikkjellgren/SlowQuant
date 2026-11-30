@@ -1,8 +1,6 @@
 from collections.abc import Generator, Sequence
 from typing import Any
 
-import numpy as np
-
 
 def iterate_t1_sa(
     active_occ_idx: Sequence[int],
@@ -89,6 +87,41 @@ def iterate_t2_sa_generalized(
         Spin-adapted T2 operator iteration.
     """
     for i in range(num_orbs):
+        for j in range(i, num_orbs):
+            for a in range(max(i, j) + 1, num_orbs):
+                for b in range(a, num_orbs):
+                    fac = 1.0
+                    if a == b:
+                        fac *= 2.0
+                    if i == j:
+                        fac *= 2.0
+                    fac = 1 / 2 * (fac) ** (-1 / 2)
+                    if i == j and a == b:
+                        yield a, i, b, j, fac, 1
+                    elif i == j:
+                        yield a, i, b, j, fac, 2
+                    elif a == b:
+                        yield a, i, b, j, fac, 3
+                    else:
+                        yield a, i, b, j, fac, 4
+                    if i == j or a == b:
+                        continue
+                    fac = 1 / (2 * 3 ** (1 / 2))
+                    yield a, i, b, j, fac, 5
+
+
+def iterate_t2_sa_generalized(
+    num_orbs: int,
+) -> Generator[tuple[int, int, int, int, float, int], None, None]:
+    """Iterate over T2 spin-adapted operators.
+
+    Args:
+        num_orbs: Number of active spatial orbitals.
+
+    Returns:
+        Spin-adapted T2 operator iteration.
+    """
+    for i in range(num_orbs):
         for j in range(num_orbs):
             for a in range(max(i, j) + 1, num_orbs):
                 for b in range(max(i, j) + 1, num_orbs):
@@ -142,42 +175,6 @@ def iterate_t1(
             if (num_alpha != 0 or num_beta != 0) and is_spin_conserving:
                 continue
             yield a, i
-
-
-# Includes ap(dagger)*ap (diagonal) excitations
-def iterate_t1_incl_diag(
-    active_occ_spin_idx: Sequence[int],
-    active_unocc_spin_idx: Sequence[int],
-    is_spin_conserving: bool = True,
-) -> Generator[tuple[int, int], None, None]:
-    """Iterate over T1 spin-conserving operators.
-
-    Args:
-        active_occ_spin_idx: Spin indices of strongly occupied orbitals.
-        active_unocc_spin_idx: Spin indices of weakly occupied orbitals.
-        is_spin_conserving: If the operators are spin-conserving.
-
-    Returns:
-        T1 operator iteration.
-    """
-    for a in active_unocc_spin_idx:
-        for i in active_occ_spin_idx:
-            if a == active_unocc_spin_idx[0]:
-                yield i, i
-            num_alpha = 0
-            num_beta = 0
-            if a % 2 == 0:
-                num_alpha += 1
-            else:
-                num_beta += 1
-            if i % 2 == 0:
-                num_alpha -= 1
-            else:
-                num_beta -= 1
-            if (num_alpha != 0 or num_beta != 0) and is_spin_conserving:
-                continue
-            yield a, i
-
 
 def iterate_t1_generalized(
     num_spin_orbs: int,
@@ -622,6 +619,19 @@ class UccStructure:
             self.excitation_operator_type.append("single")
             self.n_params += 1
 
+    def add_sa_singles(self, active_occ_idx: Sequence[int], active_unocc_idx: Sequence[int]) -> None:
+        """Add spin-adapted singles.
+
+        Args:
+            active_occ_idx: Active strongly occupied spatial orbital indices.
+            active_unocc_idx: Active weakly occupied spatial orbital indices.
+        """
+        for a, i, _ in iterate_t1_sa(active_occ_idx, active_unocc_idx):
+            self.excitation_indices.append((i, a))
+            self.excitation_operator_type.append("sa_single")
+            self.n_params += 1
+
+
     def add_sa_doubles(self, active_occ_idx: Sequence[int], active_unocc_idx: Sequence[int]) -> None:
         """Add spin-adapted doubles.
 
@@ -666,7 +676,6 @@ class UccStructure:
             # elif op_type == 5:
             #     self.excitation_operator_type.append("double_5")
             # self.n_params += 1
-
 
     def add_triples(self, active_occ_spin_idx: Sequence[int], active_unocc_spin_idx: Sequence[int], is_spin_conserving) -> None:
         """Add alpha-number and beta-number conserving triples.
@@ -986,8 +995,11 @@ class UpsStructure:
             * GpD [bool]: Add generalized pair double excitations.
 
         Args:
-            num_orbs: Number of active spatial orbitals.
-            num_elec: Number of active electrons.
+            occ_idx: Strongly occupied spatial orbital indices.
+            unocc_idx: Weakly occupied spatial orbital indices.
+            occ_spin_idx: Stongly occupied spin orbital indices.
+            unocc_spin_idx: Weakly occupied spin orbital indices.
+            num_orbs: Number of spatial orbitals.
             ansatz_options: Ansatz options.
 
         Returns:
@@ -1018,12 +1030,18 @@ class UpsStructure:
             raise ValueError("fUCC require the option 'n_layers'")
         do_S = False
         do_GS = False
+        do_GS = False
         do_SAS = False
         do_SAGS = False
         do_D = False
         do_GD = False
+        do_GD = False
         do_pD = False
         do_GpD = False
+        do_T = False
+        do_Q = False
+        do_5 = False
+        do_6 = False
         do_T = False
         do_Q = False
         do_5 = False
@@ -1036,11 +1054,9 @@ class UpsStructure:
             if ansatz_options["GS"]:
                 do_GS = True
         if "SAS" in ansatz_options.keys():
-            if ansatz_options["SAS"]:
-                do_SAS = True
+            do_SAS = ansatz_options["SAS"]
         if "SAGS" in ansatz_options.keys():
-            if ansatz_options["SAGS"]:
-                do_SAGS = True
+            do_SAGS = ansatz_options["SAGS"]
         if "D" in ansatz_options.keys():
             if ansatz_options["D"]:
                 do_D = True
@@ -1048,8 +1064,7 @@ class UpsStructure:
             if ansatz_options["GD"]:
                 do_GD = True
         if "pD" in ansatz_options.keys():
-            if ansatz_options["pD"]:
-                do_pD = True
+            do_pD = ansatz_options["pD"]
         if "GpD" in ansatz_options.keys():
             if ansatz_options["GpD"]:
                 do_GpD = True
@@ -1201,7 +1216,15 @@ class UpsStructure:
                     self.param_names.append(f"p{self.n_params:09d}")
                     self.n_params += 1
 
-    def create_SDSfUCC(self, num_orbs: int, num_elec: int, ansatz_options: dict[str, Any]) -> None:
+    def create_SDSfUCC(
+        self,
+        occ_idx: list[int],
+        unocc_idx: list[int],
+        occ_spin_idx: list[int],
+        unocc_spin_idx: list[int],
+        num_orbs: int,
+        ansatz_options: dict[str, Any],
+    ) -> None:
         r"""Create SDS ordered factorized UCC.
 
         The operator ordering of this implementation is,
@@ -1221,8 +1244,11 @@ class UpsStructure:
             * GpD [bool]: Add generalized pair double excitations.
 
         Args:
-            num_orbs: Number of active spatial orbitals.
-            num_elec: Number of active electrons.
+            occ_idx: Strongly occupied spatial orbital indices.
+            unocc_idx: Weakly occupied spatial orbital indices.
+            occ_spin_idx: Stongly occupied spin orbital indices.
+            unocc_spin_idx: Weakly occupied spin orbital indices.
+            num_orbs: Number of spatial orbitals.
             ansatz_options: Ansatz options.
 
         Returns:
@@ -1241,32 +1267,19 @@ class UpsStructure:
         do_pD = False
         do_GpD = False
         if "D" in ansatz_options.keys():
-            if ansatz_options["D"]:
-                do_D = True
+            do_D = ansatz_options["D"]
         if "pD" in ansatz_options.keys():
-            if ansatz_options["pD"]:
-                do_pD = True
+            do_pD = ansatz_options["pD"]
         if "GpD" in ansatz_options.keys():
-            if ansatz_options["GpD"]:
-                do_GpD = True
+            do_GpD = ansatz_options["GpD"]
         if True not in (do_D, do_pD, do_GpD):
             raise ValueError("SDSfUCC requires some excitations got none.")
         n_layers = ansatz_options["n_layers"]
-        num_spin_orbs = 2 * num_orbs
-        occ = []
-        unocc = []
-        idx = 0
-        for _ in range(np.sum(num_elec)):
-            occ.append(idx)
-            idx += 1
-        for _ in range(num_spin_orbs - np.sum(num_elec)):
-            unocc.append(idx)
-            idx += 1
         # Layer loop
         for _ in range(n_layers):
             # Kind of D excitation determines indices for complete SDS block
             if do_D:
-                for a, i, b, j in iterate_t2(occ, unocc):
+                for a, i, b, j in iterate_t2(occ_spin_idx, unocc_spin_idx):
                     if i % 2 == a % 2:
                         self.excitation_indices.append((i, a))
                     else:
@@ -1289,8 +1302,8 @@ class UpsStructure:
                     self.param_names.append(f"p{self.n_params:09d}")
                     self.n_params += 1
             if do_pD:
-                for a, i, b, j in iterate_pair_t2(occ, unocc):
-                    self.excitation_operator_type.append("sa_single")
+                for a, i, b, j in iterate_pair_t2(occ_idx, unocc_idx):
+                    self.excitation_operator_type.append("double")
                     self.excitation_indices.append((i // 2, a // 2))
                     self.grad_param_R[f"p{self.n_params:09d}"] = 4
                     self.param_names.append(f"p{self.n_params:09d}")
