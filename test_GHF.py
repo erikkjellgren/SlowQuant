@@ -122,12 +122,12 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     # print(WF.c_mo)
     print(WF.kappa_spin_idx)
     WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
-    np.savez(
-        "H3_no_spinflip_LR2.npz",
-        c_mo=WF.c_mo,
-        thetas_real=WF.thetas_real,
-        thetas_imag=WF.thetas_imag
-        )
+    # np.savez(
+    #     "H3_no_spinflip_LR2.npz",
+    #     c_mo=WF.c_mo,
+    #     thetas_real=WF.thetas_real,
+    #     thetas_imag=WF.thetas_imag
+    #     )
 
     print("E_opt:", WF._energy_elec)
     # print("E_opt: (+nuc!)", WF._energy_elec + e_nuc)

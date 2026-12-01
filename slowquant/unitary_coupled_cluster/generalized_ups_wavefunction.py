@@ -902,7 +902,7 @@ class GeneralizedWaveFunctionUPS:
 
                 optimizer = Optimizers(
                     energy_oo,
-                    "bfgs",
+                    optimizer_name,
                     grad=gradient_oo,
                     maxiter=maxiter,
                     tol=tol,
