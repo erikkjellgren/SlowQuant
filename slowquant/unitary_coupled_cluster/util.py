@@ -793,6 +793,7 @@ class UpsStructure:
             skip_last_singles = ansatz_options["skip_last_singles"]
         else:
             skip_last_singles = False
+        is_spin_conserving = ansatz_options.get("is_spin_conserving", False)
         # Layer loop
         for n in range(n_layers):
             for p in range(0, num_active_orbs - 1, 2):  # first column of brick-wall
@@ -821,18 +822,32 @@ class UpsStructure:
                     self.param_names.append(f"p{self.n_params:09d}")
                     self.n_params += 1
 
-                    # First single alpha beta cross added AE
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p, 2 * p + 3))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # # First single alpha beta cross added AE
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p, 2 * p + 3))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
 
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
+
+                    if not is_spin_conserving:
+                        # First single alpha beta cross added AE
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p, 2 * p + 3))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
+
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
 
                     
 
@@ -873,18 +888,31 @@ class UpsStructure:
                     self.param_names.append(f"p{self.n_params:09d}")
                     self.n_params += 1
 
-                    # First single alpha beta cross added AE
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p, 2 * p + 3))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # # First single alpha beta cross added AE
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p, 2 * p + 3))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
 
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
+                    if not is_spin_conserving:
+                        # First single alpha beta cross added AE
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p, 2 * p + 3))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
+
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
 
             for p in range(1, num_active_orbs - 1, 2):  # second column of brick-wall
                 # QNP does not have this single
@@ -912,19 +940,34 @@ class UpsStructure:
                     self.n_params += 1
 
 
+                    if not is_spin_conserving:
+                        # First single alpha beta cross added AE
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p, 2 * p + 3))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
 
-                    # First single alpha beta cross added AE
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p, 2 * p + 3))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
 
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+
+
+                    # # First single alpha beta cross added AE
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p, 2 * p + 3))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
+
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
                 # Double
                 self.excitation_operator_type.append("double")
                 self.excitation_indices.append((2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3))
@@ -957,18 +1000,32 @@ class UpsStructure:
                     self.param_names.append(f"p{self.n_params:09d}")
                     self.n_params += 1
 
-                    # First single alpha beta cross added AE
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p, 2 * p + 3))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # # First single alpha beta cross added AE
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p, 2 * p + 3))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
 
-                    self.excitation_operator_type.append("single")
-                    self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                    # self.excitation_operator_type.append("single")
+                    # self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                    # self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                    # self.param_names.append(f"p{self.n_params:09d}")
+                    # self.n_params += 1
+
+                    if not is_spin_conserving:
+                        # First single alpha beta cross added AE
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p, 2 * p + 3))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
+
+                        self.excitation_operator_type.append("single")
+                        self.excitation_indices.append((2 * p + 1 , 2 * p + 2))
+                        self.grad_param_R[f"p{self.n_params:09d}"] = 2
+                        self.param_names.append(f"p{self.n_params:09d}")
+                        self.n_params += 1
 
     def create_fUCC(
         self,

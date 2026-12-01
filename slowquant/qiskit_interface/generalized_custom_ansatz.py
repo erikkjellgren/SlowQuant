@@ -179,6 +179,7 @@ def gtUPS(
     else:
         skip_last_singles = False
 
+    is_spin_conserving = ansatz_options.get("is_spin_conserving", False)
     qc = HartreeFock(num_spin_orbs//2, (0, 0), mapper)  # empty circuit with qubit number based on mapper
     grad_param_R_r = {}
     grad_param_R_phi = {}
@@ -205,25 +206,45 @@ def gtUPS(
                 grad_param_R_phi[f"phi{idx:09d}"] = 2
                 idx += 1
 
-                #cross
-                qc = single_excitation_generalized(
-                2 * p, 2 * p + 3, num_spin_orbs, qc,
-                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-            )
-                print(2*p+2*p+3)
-                grad_param_R_r[f"norm{idx:09d}"] = 2
-                grad_param_R_phi[f"phi{idx:09d}"] = 2
-                idx += 1
+            #     #cross
+            #     qc = single_excitation_generalized(
+            #     2 * p, 2 * p + 3, num_spin_orbs, qc,
+            #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            # )
+            #     print(2*p+2*p+3)
+            #     grad_param_R_r[f"norm{idx:09d}"] = 2
+            #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+            #     idx += 1
+                if not is_spin_conserving:
+                    #cross
+                    qc = single_excitation_generalized(
+                    2 * p, 2 * p + 3, num_spin_orbs, qc,
+                    Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+                )
+                    print(2*p+2*p+3)
+                    grad_param_R_r[f"norm{idx:09d}"] = 2
+                    grad_param_R_phi[f"phi{idx:09d}"] = 2
+                    idx += 1
 
                 #cross
-                qc = single_excitation_generalized(
-                2*p+1 , 2 * p + 2, num_spin_orbs, qc,
-                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-            )
-                print(2*p+1,2*p+2)
-                grad_param_R_r[f"norm{idx:09d}"] = 2
-                grad_param_R_phi[f"phi{idx:09d}"] = 2
-                idx += 1
+            #     qc = single_excitation_generalized(
+            #     2*p+1 , 2 * p + 2, num_spin_orbs, qc,
+            #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            # )
+            #     print(2*p+1,2*p+2)
+            #     grad_param_R_r[f"norm{idx:09d}"] = 2
+            #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+            #     idx += 1
+                if not is_spin_conserving:
+                    #cross
+                    qc = single_excitation_generalized(
+                    2 * p + 1, 2 * p + 2, num_spin_orbs, qc,
+                    Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+                )
+                    print(2*p+2*p+3)
+                    grad_param_R_r[f"norm{idx:09d}"] = 2
+                    grad_param_R_phi[f"phi{idx:09d}"] = 2
+                    idx += 1
             # Double
             qc = double_excitation_generalized(
                 2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3, num_spin_orbs, qc,  Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
@@ -256,25 +277,45 @@ def gtUPS(
             print(2 * p + 1, 2 * p + 3)
 
 
-            #cross
-            qc = single_excitation_generalized(
-            2 * p, 2 * p + 3, num_spin_orbs, qc,
-            Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-        )
-            grad_param_R_r[f"norm{idx:09d}"] = 2
-            grad_param_R_phi[f"phi{idx:09d}"] = 2
-            idx += 1
-            print(2 * p, 2 * p + 3)
+        #     #cross
+        #     qc = single_excitation_generalized(
+        #     2 * p, 2 * p + 3, num_spin_orbs, qc,
+        #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+        # )
+        #     grad_param_R_r[f"norm{idx:09d}"] = 2
+        #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+        #     idx += 1
+        #     print(2 * p, 2 * p + 3)
+            if not is_spin_conserving:
+                #cross
+                qc = single_excitation_generalized(
+                2 * p, 2 * p + 3, num_spin_orbs, qc,
+                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            )
+                print(2*p+2*p+3)
+                grad_param_R_r[f"norm{idx:09d}"] = 2
+                grad_param_R_phi[f"phi{idx:09d}"] = 2
+                idx += 1
 
             #cross
-            qc = single_excitation_generalized(
-            2 * p + 1 , 2 * p + 2, num_spin_orbs, qc,
-            Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-        )
-            grad_param_R_r[f"norm{idx:09d}"] = 2
-            grad_param_R_phi[f"phi{idx:09d}"] = 2
-            idx += 1
-            print(2 * p + 1 , 2 * p + 2)
+        #     qc = single_excitation_generalized(
+        #     2 * p + 1 , 2 * p + 2, num_spin_orbs, qc,
+        #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+        # )
+        #     grad_param_R_r[f"norm{idx:09d}"] = 2
+        #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+        #     idx += 1
+        #     print(2 * p + 1 , 2 * p + 2)
+            if not is_spin_conserving:
+                #cross
+                qc = single_excitation_generalized(
+                2 * p+1, 2 * p + 2, num_spin_orbs, qc,
+                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            )
+                print(2*p+2*p+3)
+                grad_param_R_r[f"norm{idx:09d}"] = 2
+                grad_param_R_phi[f"phi{idx:09d}"] = 2
+                idx += 1
 
             
         for p in range(1, num_spin_orbs//2 - 1, 2):  # second column of brick-wall
@@ -295,23 +336,45 @@ def gtUPS(
                 grad_param_R_phi[f"phi{idx:09d}"] = 2
                 idx += 1
 
-                #cross
-                qc = single_excitation_generalized(
-                2 * p, 2 * p + 3, num_spin_orbs, qc,
-                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-            )
-                grad_param_R_r[f"norm{idx:09d}"] = 2
-                grad_param_R_phi[f"phi{idx:09d}"] = 2
-                idx += 1
+            #     #cross
+            #     qc = single_excitation_generalized(
+            #     2 * p, 2 * p + 3, num_spin_orbs, qc,
+            #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            # )
+            #     grad_param_R_r[f"norm{idx:09d}"] = 2
+            #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+            #     idx += 1
 
-                #cross
-                qc = single_excitation_generalized(
-                2*p+1 , 2 * p + 2, num_spin_orbs, qc,
-                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-            )
-                grad_param_R_r[f"norm{idx:09d}"] = 2
-                grad_param_R_phi[f"phi{idx:09d}"] = 2
-                idx += 1
+                if not is_spin_conserving:
+                    #cross
+                    qc = single_excitation_generalized(
+                    2 * p, 2 * p + 3, num_spin_orbs, qc,
+                    Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+                )
+                    print(2*p+2*p+3)
+                    grad_param_R_r[f"norm{idx:09d}"] = 2
+                    grad_param_R_phi[f"phi{idx:09d}"] = 2
+                    idx += 1
+
+            #     #cross
+            #     qc = single_excitation_generalized(
+            #     2*p+1 , 2 * p + 2, num_spin_orbs, qc,
+            #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            # )
+            #     grad_param_R_r[f"norm{idx:09d}"] = 2
+            #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+            #     idx += 1
+
+                if not is_spin_conserving:
+                    #cross
+                    qc = single_excitation_generalized(
+                    2 * p+1, 2 * p + 2, num_spin_orbs, qc,
+                    Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+                )
+                    print(2*p+2*p+3)
+                    grad_param_R_r[f"norm{idx:09d}"] = 2
+                    grad_param_R_phi[f"phi{idx:09d}"] = 2
+                    idx += 1
             # Double
             qc = double_excitation_generalized(
                 2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3, num_spin_orbs, qc,  Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
@@ -340,24 +403,44 @@ def gtUPS(
             grad_param_R_phi[f"phi{idx:09d}"] = 2
             idx += 1
 
-            #cross
-            qc = single_excitation_generalized(
-            2 * p, 2 * p + 3, num_spin_orbs, qc,
-            Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-        )
-            grad_param_R_r[f"norm{idx:09d}"] = 2
-            grad_param_R_phi[f"phi{idx:09d}"] = 2
-            idx += 1
+        #     #cross
+        #     qc = single_excitation_generalized(
+        #     2 * p, 2 * p + 3, num_spin_orbs, qc,
+        #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+        # )
+        #     grad_param_R_r[f"norm{idx:09d}"] = 2
+        #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+        #     idx += 1
 
-            #cross
-            qc = single_excitation_generalized(
-            2 * p + 1 , 2 * p + 2, num_spin_orbs, qc,
-            Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
-        )
-            grad_param_R_r[f"norm{idx:09d}"] = 2
-            grad_param_R_phi[f"phi{idx:09d}"] = 2
-            idx += 1
+            if not is_spin_conserving:
+                #cross
+                qc = single_excitation_generalized(
+                2 * p, 2 * p + 3, num_spin_orbs, qc,
+                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            )
+                print(2*p+2*p+3)
+                grad_param_R_r[f"norm{idx:09d}"] = 2
+                grad_param_R_phi[f"phi{idx:09d}"] = 2
+                idx += 1
+        #     #cross
+        #     qc = single_excitation_generalized(
+        #     2 * p + 1 , 2 * p + 2, num_spin_orbs, qc,
+        #     Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+        # )
+        #     grad_param_R_r[f"norm{idx:09d}"] = 2
+        #     grad_param_R_phi[f"phi{idx:09d}"] = 2
+        #     idx += 1
 
+            if not is_spin_conserving:
+                #cross
+                qc = single_excitation_generalized(
+                2 * p+1, 2 * p + 2, num_spin_orbs, qc,
+                Parameter(f"norm{idx:09d}"), Parameter(f"phi{idx:09d}"), mapper
+            )
+                print(2*p+2*p+3)
+                grad_param_R_r[f"norm{idx:09d}"] = 2
+                grad_param_R_phi[f"phi{idx:09d}"] = 2
+                idx += 1
     return qc, grad_param_R_r, grad_param_R_phi
 
 
