@@ -335,7 +335,7 @@ class LinearResponse(LinearResponseBaseClass):
                         tH00m_ket,
                         *self.index_info,
                     )
-                    fac = 0.5 if self.case == 2 else 1
+                    fac = 0.5 if self.case == 2 else 0
                     # 0.5 h <0| GId [qsd, H] |0>
                     sigma_plus[num_q + i, root] -= fac * expectation_value(
                         GI_ket,

@@ -35,7 +35,40 @@ def test_lih_naive():
     )
     WF.run_wf_optimization_1step("L-BFGS-B", True)
 
-    # naive
+    LR = naive.LinearResponse(WF, excitations="SDTQ", case=1)
+    LR._construct_hessian_metric_blocks()
+
+    A = LR.A
+    B = LR.B
+    Sigma = LR.Sigma
+    Delta = LR.Delta
+
+    def right_transform(trial: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        Ab = A @ trial
+        Bb = B @ trial.conj()
+        Sb = Sigma @ trial
+
+        sigma_plus = Ab + Bb
+        sigma_minus = Ab - Bb
+        tau_plus = Sb
+        tau_minus = Sb
+        return sigma_plus, sigma_minus, tau_plus, tau_minus
+
+    d = PairedDavidson()
+    num_exc = 13
+
+    start_guess = np.random.rand(A.shape[0], num_exc)
+    start_guess = np.vstack((start_guess, start_guess.conj()))
+    trial = d._orthonormalize(start_guess)
+
+    sp, sm, tp, tm = right_transform(trial[:A.shape[0], :])
+    _sp, _sm, _tp, _tm = LR._right_transform(trial)
+
+    assert np.allclose(sp, _sp, atol=1e-12)
+    assert np.allclose(sm, _sm, atol=1e-12)
+    assert np.allclose(tp, _tp, atol=1e-12)
+    assert np.allclose(tm, _tm, atol=1e-12)
+
     LR = naive.LinearResponse(WF, excitations="SDTQ", case=2)
     LR._construct_hessian_metric_blocks()
 
@@ -63,7 +96,6 @@ def test_lih_naive():
     trial = d._orthonormalize(start_guess)
 
     sp, sm, tp, tm = right_transform(trial[:A.shape[0], :])
-
     _sp, _sm, _tp, _tm = LR._right_transform(trial)
 
     assert np.allclose(sp, _sp, atol=1e-12)
@@ -90,7 +122,40 @@ def test_lih_projected():
     )
     WF.run_wf_optimization_1step("L-BFGS-B", True)
 
-    # naive
+    LR = projected.LinearResponse(WF, excitations="SDTQ", case=1)
+    LR._construct_hessian_metric_blocks()
+
+    A = LR.A
+    B = LR.B
+    Sigma = LR.Sigma
+    Delta = LR.Delta
+
+    def right_transform(trial: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        Ab = A @ trial
+        Bb = B @ trial.conj()
+        Sb = Sigma @ trial
+
+        sigma_plus = Ab + Bb
+        sigma_minus = Ab - Bb
+        tau_plus = Sb
+        tau_minus = Sb
+        return sigma_plus, sigma_minus, tau_plus, tau_minus
+
+    d = PairedDavidson()
+    num_exc = 13
+
+    start_guess = np.random.rand(A.shape[0], num_exc)
+    start_guess = np.vstack((start_guess, start_guess.conj()))
+    trial = d._orthonormalize(start_guess)
+
+    sp, sm, tp, tm = right_transform(trial[:A.shape[0], :])
+    _sp, _sm, _tp, _tm = LR._right_transform(trial)
+
+    assert np.allclose(sp, _sp, atol=1e-12)
+    assert np.allclose(sm, _sm, atol=1e-12)
+    assert np.allclose(tp, _tp, atol=1e-12)
+    assert np.allclose(tm, _tm, atol=1e-12)
+
     LR = projected.LinearResponse(WF, excitations="SDTQ", case=2)
     LR._construct_hessian_metric_blocks()
 
@@ -145,7 +210,40 @@ def test_lih_allprojected():
     )
     WF.run_wf_optimization_1step("L-BFGS-B", True)
 
-    # naive
+    LR = allprojected.LinearResponse(WF, excitations="SDTQ", case=1)
+    LR._construct_hessian_metric_blocks()
+
+    A = LR.A
+    B = LR.B
+    Sigma = LR.Sigma
+    Delta = LR.Delta
+
+    def right_transform(trial: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        Ab = A @ trial
+        Bb = B @ trial.conj()
+        Sb = Sigma @ trial
+
+        sigma_plus = Ab + Bb
+        sigma_minus = Ab - Bb
+        tau_plus = Sb
+        tau_minus = Sb
+        return sigma_plus, sigma_minus, tau_plus, tau_minus
+
+    d = PairedDavidson()
+    num_exc = 13
+
+    start_guess = np.random.rand(A.shape[0], num_exc)
+    start_guess = np.vstack((start_guess, start_guess.conj()))
+    trial = d._orthonormalize(start_guess)
+
+    sp, sm, tp, tm = right_transform(trial[:A.shape[0], :])
+    _sp, _sm, _tp, _tm = LR._right_transform(trial)
+
+    assert np.allclose(sp, _sp, atol=1e-12)
+    assert np.allclose(sm, _sm, atol=1e-12)
+    assert np.allclose(tp, _tp, atol=1e-12)
+    assert np.allclose(tm, _tm, atol=1e-12)
+
     LR = allprojected.LinearResponse(WF, excitations="SDTQ", case=2)
     LR._construct_hessian_metric_blocks()
 
@@ -173,7 +271,6 @@ def test_lih_allprojected():
     trial = d._orthonormalize(start_guess)
 
     sp, sm, tp, tm = right_transform(trial[:A.shape[0], :])
-
     _sp, _sm, _tp, _tm = LR._right_transform(trial)
 
     assert np.allclose(sp, _sp, atol=1e-12)
