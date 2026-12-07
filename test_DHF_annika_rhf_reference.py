@@ -60,16 +60,17 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     """.........."""
     print("active space:", {active_space})
     # PySCF
-    mol = pyscf.M(atom=geometry, basis=basis, unit=unit, charge=charge, spin=spin, cart = False)
+    mol = pyscf.M(atom=geometry, basis=basis, unit=unit, charge=charge, spin=spin, cart = False, nucmod="gaussian")
 
+    hf.remove_overlap_zero_eigenvalue = False
     mf = scf.RHF(mol)
-    mf.conv_tol = 1e-9
-    #mf.conv_tol_grad = 1e-8
-    mf.max_cycle = 500
+    #mf.conv_tol = 1e-9
+    mf.conv_tol_grad = 1e-5
+    mf.max_cycle = 10000
     mf.kernel()
 
 
-        # WF object:
+    # WF object:
     WF = GeneralizedWaveFunctionUPS(
         active_space,
         np.array(mf.mo_coeff,dtype=complex),
@@ -226,33 +227,6 @@ def BeH2():
         geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
     )
 
-def HF():
-    geometry = """H  0.0   0.0  0.0;
-                  F  0.0  0.0  0.9168"""
-    #basis = "cc-pvdz"
-    #basis = "631-g"
-    dyall_v2z = bse.get_basis('dyall-v2z', elements=['H', 'F'], fmt='nwchem')
-    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
-    sap = bse.get_basis('sapporo-DZP', elements=['F'], fmt='nwchem')
-    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("aug-cc-pvtz", elements=["H"], fmt="nwchem")))
-    basis={
-        'H': H_basis,
-        'F': "dyall-cv3z",
-    }
-    #basis = "sto-3g"
-    #basis = dyall_v2z
-    #basis= J_631g
-    #basis = "aug-cc-pvtz-J"
-    active_space = ((2, 2), 6)
-    #active_space = ((5, 5), 10)
-    #active_space = ((1,1), 4)
-    #active_space = ((5,5), 12)
-    charge = 0
-    spin = 0
-    NR(
-        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
-    )
-
 def H2O():
     geometry = """
     O  0.0   0.0  0.11779 
@@ -273,94 +247,7 @@ def H2O():
     NR(
         geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
     )
-
-def HI():
-    geometry = """H  0.0   0.0  0.0;
-        I  0.0  0.0  1.60916 """
-    basis = "dyall-v2z"
-    #basis = "sto-3g"
-    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
-    sap = bse.get_basis('sapporo-DZP', elements=['I'], fmt='nwchem')
-    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("aug-cc-pvtz", elements=["H"], fmt="nwchem")))
-    basis={
-        'H': H_basis,
-        'I': "dyall-cv3z",
-    }
-    # basis={
-    #     'H': '6-31g**',
-    #     'I': sap,
-    # }
-    active_space = ((2,2), 6)
-    charge = 0
-    spin = 0
-    NR(
-        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
-    )
-
-def HBr():
-    geometry = """H  0.0   0.0  0.0;
-        Br  0.0  0.0  1.41443 """
-    #basis = "dyall-v2z"
-    #basis = "sto-3g"
-    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
-    sap = bse.get_basis('6-31g**', elements=['Br'], fmt='nwchem')
-    # basis={
-    #     'H': '6-31g**',
-    #     'Br': sap,
-    # }
-    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("aug-cc-pvtz", elements=["H"], fmt="nwchem")))
-    basis={
-        'H': H_basis,
-        'Br': "dyall-cv3z",
-    }
-    active_space = ((2,2), 6)
-    charge = 0
-    spin = 0
-    NR(
-        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
-    )
-
-def HCl():
-    geometry = """H  0.0   0.0  0.0;
-                  Cl  0.0  0.0  1.275 """  # 1.41443
-    basis = "6-31g**"
-    #basis = "sto-3g"
-    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
-    sap = bse.get_basis('sapporo-DZP', elements=['Cl'], fmt='nwchem')
-    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("aug-cc-pvtz", elements=["H"], fmt="nwchem")))
-    basis={
-        'H': H_basis,
-        'Cl': "dyall-cv3z",
-    }
-    #basis={
-    #    'H': '6-31g**',
-    #    'Cl': sap,
-    #}
-    active_space = ((2,2), 6)
-    #active_space = ((9,9), 18)
-    #active_space = ((),)
-    charge = 0
-    spin = 0
-    NR(
-        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
-    )
-
-def HAt():
-    geometry = """H  0.0   0.0  0.0;
-                  At  0.0  0.0  1.718 """  # 1.41443
-    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("aug-cc-pvtz", elements=["H"], fmt="nwchem")))
-    basis={
-        'H': H_basis,
-        'At': "dyall-cv3z",
-    }
-    active_space = ((2,2), 6)
-    charge = 0
-    spin = 0
-    NR(
-        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
-    )
-    
-    
+      
 def CuH():
     geometry = """Cu  0.000000   0.000000   0.000000
                   H   0.000000   0.000000   1.463 """  
@@ -399,6 +286,120 @@ def N3():
         geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
     )
 
+
+
+def HF():
+    geometry = """H  0.0   0.0  0.0;
+                  F  0.0  0.0  0.9175"""
+    #basis = "cc-pvdz"
+    #basis = "631-g"
+    dyall_v2z = bse.get_basis('dyall-v2z', elements=['H', 'F'], fmt='nwchem')
+    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
+    sap = bse.get_basis('sapporo-DZP', elements=['F'], fmt='nwchem')
+    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("cc-pvtz", elements=["H"], fmt="nwchem")))
+    basis={
+        'H': H_basis,
+        'F': "dyall-ae3z",
+    }
+    #basis = "sto-3g"
+    #basis = dyall_v2z
+    #basis= J_631g
+    #basis = "aug-cc-pvtz-J"
+    active_space = ((2, 2), 6)
+    #active_space = ((5, 5), 10)
+    #active_space = ((1,1), 4)
+    #active_space = ((5,5), 12)
+    charge = 0
+    spin = 0
+    NR(
+        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
+    )
+
+def HI():
+    geometry = """H  0.0   0.0  0.0;
+        I  0.0  0.0  1.6046 """
+    basis = "dyall-v2z"
+    #basis = "sto-3g"
+    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
+    sap = bse.get_basis('sapporo-DZP', elements=['I'], fmt='nwchem')
+    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("cc-pvtz", elements=["H"], fmt="nwchem")))
+    basis={
+        'H': H_basis,
+        'I': "dyall-ae3z",
+    }
+    # basis={
+    #     'H': '6-31g**',
+    #     'I': sap,
+    # }
+    active_space = ((2,2), 6)
+    charge = 0
+    spin = 0
+    NR(
+        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
+    )
+
+def HBr():
+    geometry = """H  0.0   0.0  0.0;
+        Br  0.0  0.0  1.4141 """
+    #basis = "dyall-v2z"
+    #basis = "sto-3g"
+    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
+    sap = bse.get_basis('6-31g**', elements=['Br'], fmt='nwchem')
+    # basis={
+    #     'H': '6-31g**',
+    #     'Br': sap,
+    # }
+    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("cc-pvtz", elements=["H"], fmt="nwchem")))
+    basis={
+        'H': H_basis,
+        'Br': "dyall-ae3z",
+    }
+    active_space = ((2,2), 6)
+    charge = 0
+    spin = 0
+    NR(
+        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
+    )
+
+def HCl():
+    geometry = """H  0.0   0.0  0.0;
+                  Cl  0.0  0.0  1.2747 """  # 1.41443
+    basis = "6-31g**"
+    #basis = "sto-3g"
+    J_631g = bse.get_basis('6-31g-J', elements=['H'], fmt='nwchem')
+    sap = bse.get_basis('sapporo-DZP', elements=['Cl'], fmt='nwchem')
+    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("cc-pvtz", elements=["H"], fmt="nwchem")))
+    basis={
+        'H': H_basis,
+        'Cl': "dyall-ae3z",
+    }
+    #basis={
+    #    'H': '6-31g**',
+    #    'Cl': sap,
+    #}
+    active_space = ((2,2), 6)
+    #active_space = ((9,9), 18)
+    #active_space = ((),)
+    charge = 0
+    spin = 0
+    NR(
+        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
+    )
+
+def HAt():
+    geometry = """H  0.0   0.0  0.0;
+                  At  0.0  0.0  1.718 """  # 1.41443
+    H_basis = gto.uncontract(gto.basis.parse(bse.get_basis("cc-pvtz", elements=["H"], fmt="nwchem")))
+    basis={
+        'H': H_basis,
+        'At': "dyall-ae3z",
+    }
+    active_space = ((2,2), 6)
+    charge = 0
+    spin = 0
+    NR(
+        geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
+    )
 
 ###RUN SCRIPT###
 HAt()
