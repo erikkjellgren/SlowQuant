@@ -398,15 +398,9 @@ class LinearResponse(LinearResponseBaseClass):
                 # ( 1 - h ) E <0| GId |0> <0| Gs |0>
                 sigma_minus[num_q + i, root] += 2 * self.wf.energy_elec * self._G_expect[i] * Gsm_expect
                 # - 0.5 ( 1 - h ) <0| GId |0> <0| H Gs |0>
-                if self.case == 2:
-                    sigma_minus[num_q + i, root] -= self._G_expect[i] * HGsm_expect
+                sigma_minus[num_q + i, root] -= self._G_expect[i] * HGsm_expect
                 # - 0.5 ( 1 - h ) <0| Gs |0> <0| GId H |0>
-                    sigma_minus[num_q + i, root] -= Gsm_expect * self._HG_expect[i]
-                else:
-                    sigma_plus[num_q + i, root] -= self._G_expect[i] * HGsp_expect
-                    sigma_minus[num_q + i, root] -= self._G_expect[i] * HGsm_expect
-                    sigma_plus[num_q + i, root] += Gsp_expect.conjugate() * self._HG_expect[i]
-                    sigma_minus[num_q + i, root] -= Gsm_expect.conjugate() * self._HG_expect[i]
+                sigma_minus[num_q + i, root] -= Gsm_expect * self._HG_expect[i]
                 # <0| GId Gs |0>
                 tau_plus[num_q + i, root] += expectation_value(
                     GI_ket,
