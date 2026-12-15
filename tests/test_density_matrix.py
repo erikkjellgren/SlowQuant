@@ -5,6 +5,8 @@ machinery with the operator algebra, so the reference here is built the slow and
 instead: one expectation value per element, straight from the definition.
 """
 
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -33,7 +35,13 @@ CASES = (
 )
 
 
-def build_wave_function(molecule, basis, active_space, ansatz, ansatz_options):
+def build_wave_function(
+    molecule: str,
+    basis: str,
+    active_space: tuple[int, int] | tuple[tuple[int, int], int],
+    ansatz: str,
+    ansatz_options: dict[str, Any] | None,
+) -> WaveFunctionUPS:
     """Build a wave function at a fixed, deterministic parameter vector.
 
     Args:
@@ -58,7 +66,7 @@ def build_wave_function(molecule, basis, active_space, ansatz, ansatz_options):
     return wf
 
 
-def reference_rdm12(wf):
+def reference_rdm12(wf: WaveFunctionUPS) -> tuple[np.ndarray, np.ndarray]:
     """Build both density matrices one element at a time, straight from the definition.
 
     Args:

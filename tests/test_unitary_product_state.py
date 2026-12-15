@@ -61,9 +61,9 @@ def test_ups_naivelr() -> None:
     assert abs(osc_strengths[12] - 0.003904) < 10**-3
 
 
-def test_LiH_sto3g_allST():
-    """Test LiH STO-3G all-statetransfer LR oscialltor strength."""
-    # Slowquant Object with parameters and setup
+def test_LiH_sto3g_allST() -> None:
+    """Test LiH STO-3G all-statetransfer LR oscillator strength."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0  0.0  0.0;
@@ -156,7 +156,7 @@ def test_ups_water_44() -> None:
 def test_saups_h2_3states() -> None:
     """This should give exactly the same as FCI.
 
-    Since all states, are includes in the subspace expansion.
+    Since all states are included in the subspace expansion.
     """
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -392,7 +392,7 @@ def test_pptUPS_h2o() -> None:
 def test_ups_n2_fuccsdtq56() -> None:
     """Test high excitation order.
 
-    Test added after bug was discovered that didnt allow for,
+    Test added after bug was discovered that didn't allow for,
     T, Q, 5, and 6 excitation orders to run.
 
     The reference energy is specific to the order in which the excitations are applied. fUCC is a
@@ -422,7 +422,7 @@ def test_ups_n2_fuccsdtq56() -> None:
 
 
 def test_ups_pp_lr() -> None:
-    """Test that the linear response are independent of reference for fUCCSD.
+    """Test that the linear response is independent of reference for fUCCSD.
 
     When using a fUCCSD wave function, the linear response results should be
     independent of reference (if it is closed-shell).
@@ -471,7 +471,7 @@ def test_ups_pp_lr() -> None:
 
 
 def test_H3_fuccsdt_openshell() -> None:
-    """Test UPS wavefunction works with a open-shell reference."""
+    """Test UPS wavefunction works with an open-shell reference."""
     mol = pyscf.M(
         atom="H   0.0 0.0 0.0; H   1.0 0.0 0.0; H   0.5 0.8660254038  0.0;",
         basis="sto-3g",

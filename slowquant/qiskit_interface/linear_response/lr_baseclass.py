@@ -150,7 +150,7 @@ class quantumLRBaseClass:
         """Get standard deviation in matrix elements of LR equation.
 
         Args:
-            no_coeffs:  Boolean to no include coefficients
+            no_coeffs:  Boolean to not include coefficients
             verbose:    Boolean to print more info
             cv:         Boolean to calculate coefficient of variance
             save:       Boolean to save operator-specific standard deviations
@@ -170,7 +170,17 @@ class quantumLRBaseClass:
         cv: bool = True,
         save: bool = False,
     ) -> None:
-        """Analyze standard deviation in matrix elements of LR equation."""
+        """Analyze standard deviation in matrix elements of LR equation.
+
+        Args:
+            A: Standard deviation of the elements of the A matrix.
+            B: Standard deviation of the elements of the B matrix.
+            Sigma: Standard deviation of the elements of the Sigma matrix.
+            max_values: Number of largest standard deviations to print.
+            verbose: Print more info.
+            cv: Calculate coefficient of variation.
+            save: Save operator-specific standard deviations.
+        """
         print("\n Condition numbers:\n")
         print(f"Hessian: {np.linalg.cond(self.hessian)}")
         print(f"A      : {np.linalg.cond(self.A)}")
@@ -242,7 +252,7 @@ class quantumLRBaseClass:
             A_cv[np.isnan(A_cv)] = 0
             B_cv[np.isnan(B_cv)] = 0
             Sigma_cv[np.isnan(Sigma_cv)] = 0
-            # disregard values smaller 10**-10
+            # disregard values smaller than 10**-10
             mask_thresh = 10**-6
             mask = [
                 np.abs(self.A) >= mask_thresh,
@@ -317,7 +327,36 @@ class quantumLRBaseClass:
                             )
 
     def get_excitation_energies(self) -> np.ndarray:
-        """Solve LR eigenvalue problem."""
+        r"""Solve LR eigenvalue problem.
+
+        The generalized eigenvalue problem,
+
+        .. math::
+            \begin{pmatrix}
+            \boldsymbol{A} & \boldsymbol{B}\\
+            \boldsymbol{B} & \boldsymbol{A}
+            \end{pmatrix}
+            \begin{pmatrix}
+            \boldsymbol{Z}_k\\
+            \boldsymbol{Y}_k
+            \end{pmatrix}
+            = \omega_k
+            \begin{pmatrix}
+            \boldsymbol{\Sigma} & \boldsymbol{\Delta}\\
+            -\boldsymbol{\Delta} & -\boldsymbol{\Sigma}
+            \end{pmatrix}
+            \begin{pmatrix}
+            \boldsymbol{Z}_k\\
+            \boldsymbol{Y}_k
+            \end{pmatrix}
+
+        is solved, and only the solutions in the upper half of the spectrum are kept.
+
+        #. 10.48550/arXiv.2312.13937, Eq. 18 and 26 (v1)
+
+        Returns:
+            Excitation energies.
+        """
         # Build Hessian and Metric
         size = len(self.A)
         self.Delta = np.zeros_like(self.Sigma)
@@ -351,7 +390,15 @@ class quantumLRBaseClass:
         return self.excitation_energies
 
     def get_normed_excitation_vectors(self) -> None:
-        """Get normed excitation vectors via excited state norm."""
+        r"""Get normed excitation vectors via excited state norm.
+
+        .. math::
+            \tilde{\boldsymbol{\beta}}_k = \frac{\boldsymbol{\beta}_k}{\sqrt{N_k}}
+
+        With :math:`N_k` being the norm from _get_excited_state_norm.
+
+        #. 10.48550/arXiv.2312.13937, Eq. 32 (v1)
+        """
         self.normed_excitation_vectors = np.zeros_like(self.excitation_vectors)
         self._Z_q = self.excitation_vectors[: self.num_q, :]
         self._Z_G = self.excitation_vectors[self.num_q : self.num_q + self.num_G, :]
@@ -376,7 +423,13 @@ class quantumLRBaseClass:
             )
 
     def _get_excited_state_norm(self) -> np.ndarray:
-        """Calculate the norm of excited states.
+        r"""Calculate the norm of excited states.
+
+        .. math::
+            N_k = \sum_{X\in\left\{q,G\right\}}\sum_{IJ}\Sigma_{IJ}^{XX}
+                  \left(Z_{Ik}^{X}Z_{Jk}^{X} - Y_{Ik}^{X}Y_{Jk}^{X}\right)
+
+        #. 10.48550/arXiv.2312.13937, Eq. 32 (v1)
 
         Returns:
             Norm of excited states.
@@ -409,6 +462,8 @@ class quantumLRBaseClass:
 
         .. math::
             f_n = \frac{2}{3}e_n\left|\left<0\left|\hat{\mu}\right|n\right>\right|^2
+
+        #. 10.48550/arXiv.2312.13937, Eq. 35 (v1)
 
         Returns:
             Oscillator Strength.
@@ -452,10 +507,11 @@ class quantumLRBaseClass:
         return output
 
     def get_excited_state_contributions(self, num_contr: int | None = None, cutoff: float = 10**-2) -> None:
-        """Create table of contributions to each excitation vector.
+        """Print table of contributions to each excitation vector.
 
-        Returns:
-            Nicely formatted table.
+        Args:
+            num_contr: Maximum number of contributions to print for each state. Default is all.
+            cutoff: Smallest squared amplitude to print.
         """
         if not hasattr(self, "excitation_vectors"):
             raise ValueError("Excitation vectors have not been calculated.")

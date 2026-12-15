@@ -8,10 +8,10 @@ def read_basis(atom_name: str, basis_set: str) -> tuple[np.ndarray, np.ndarray, 
 
     Args:
         atom_name: Name of atom.
-        basis_set: Name of basisset
+        basis_set: Name of basis set.
 
     Returns:
-        Basisset information, exponents, contraction coefficients and angular moments.
+        Basis set information, exponents, contraction coefficients and angular moments.
     """
     this_file_location = os.path.dirname(os.path.abspath(__file__))
     basis_set = basis_set.replace("*", "_st_")
@@ -24,7 +24,7 @@ def read_basis(atom_name: str, basis_set: str) -> tuple[np.ndarray, np.ndarray, 
                 break
         else:
             raise ValueError(
-                "Could not find request atom in basisset.\nBasisset: {basisset}\nAtom: {atom_name}"
+                f"Could not find requested atom in basis set.\nBasis set: {basisset}\nAtom: {atom_name}"
             )
         exponents = []
         coefficients = []
@@ -67,7 +67,7 @@ def read_basis(atom_name: str, basis_set: str) -> tuple[np.ndarray, np.ndarray, 
                         [0, 0, 3],
                     ]
                 else:
-                    raise ValueError(f"None implemented angular moment: {angular}")
+                    raise ValueError(f"Not implemented angular moment: {angular}")
                 exponents.append(np.array(exponents_primitive))
                 coefficients.append(np.array(coefficients_primitive))
                 angular_moments.append(np.array(angulars))

@@ -5,11 +5,11 @@ import slowquant.SlowQuant as sq
 
 
 def test_cauchy_schwarz_inequality() -> None:
-    """Test the use of Cauchy Schwarz inequaility.
+    """Test the use of Cauchy Schwarz inequality.
 
     Test that integrals are identical within screening threshold, compared to a reference.
 
-    Test that all integrals are zero if the sceening threshold is huge.
+    Test that all integrals are zero if the screening threshold is huge.
     """
     ref = sq.SlowQuant()
     ref.set_molecule(

@@ -16,7 +16,7 @@ class _Molecule:
         Args:
             molecule_file: Filename of file containing molecular coordinates.
             molecular_charge_: Total charge of molecule.
-            distance_unit: Distance unit used coordinate file.
+            distance_unit: Distance unit used in coordinate file.
                            Angstrom or Bohr (default).
                            Internal representation is Bohr.
         """
@@ -29,7 +29,7 @@ class _Molecule:
             unit_factor = 1.0
         else:
             raise ValueError(
-                "distance_unit not valid can be 'angstrom' or 'bohr'. Was given: {distance_unit}"
+                f"distance_unit not valid, can be 'angstrom' or 'bohr'. Was given: {distance_unit}"
             )
 
         if ".xyz" in molecule_file:
@@ -57,7 +57,7 @@ class _Molecule:
             self.atoms = []
             for line in lines:
                 if len(line.strip()) == 0:
-                    # If last line in input got an ";",
+                    # If last line in input has an ";",
                     # then last line in the reading will be empty.
                     continue
                 self.atoms.append(
@@ -76,7 +76,7 @@ class _Molecule:
                 )
         else:
             raise ValueError(
-                "Does only support:\n    .xyz files for molecule coordinates.\n    A string with the elements and coordinates (; delimited)."
+                "Only supports:\n    .xyz files for molecule coordinates.\n    A string with the elements and coordinates (; delimited)."
             )
 
     def _set_basis_set(self, basis_set: str) -> None:
@@ -221,7 +221,7 @@ class _Molecule:
         """Compute basis function amplitudes in a set of points.
 
         Args:
-            points: Points in which the basis function amplitudes are evaulated.
+            points: Points in which the basis function amplitudes are evaluated.
 
         Returns:
             Basis function amplitudes in a set of points.
@@ -275,7 +275,7 @@ class Shell:
         angular_moments_: np.ndarray,
         bf_idx_: int,
         origin_atom_: Atom,
-    ):
+    ) -> None:
         """Initialize shell instance.
 
         Args:

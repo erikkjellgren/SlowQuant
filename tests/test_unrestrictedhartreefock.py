@@ -23,7 +23,7 @@ def test_unrestricted_hartree_fock_h2o_sto3g() -> None:
 
 
 def test_unrestricted_hartree_fock_n2_631gs() -> None:
-    """Test unresticted Hartree-Fock N2 with 6-31G*.
+    """Test unrestricted Hartree-Fock N2 with 6-31G*.
 
     Does NOT give the same as the reference. (Reference for N2: -108.94235)
     Reference: Szabo and Ostlund
@@ -56,7 +56,7 @@ def test_unrestricted_hartree_fock_n2_631gs() -> None:
 
 
 def test_unrestricted_hartree_fock_li_631gss() -> None:
-    """Test unresticted Hartree-Fock Li with 6-31G**.
+    """Test unrestricted Hartree-Fock Li with 6-31G**.
 
     Reference: https://github.com/rpmuller/pyquante2/blob/master/pyquante2/scf/hamiltonians.py
     """

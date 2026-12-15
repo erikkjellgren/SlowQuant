@@ -90,13 +90,17 @@ class Optimizers:
     def minimize(self, x0: Sequence[float], extra_options: dict[str, Any] | None = None) -> Result:
         """Minimize function.
 
-        extra_options:
-            * R dict[str, int]: Order parameter needed for Rotosolve.
-            * param_names Sequence[str]: Names of parameters needed for Rotosolve.
+        Options in extra_options:
+            * R [dict[str, int]]: Order parameter needed for Rotosolve.
+            * param_names [Sequence[str]]: Names of parameters needed for Rotosolve.
+            * f_rotosolve_optimized [Callable]: Optimized function evaluation for Rotosolve (optional).
 
         Args:
             x0: Starting value of changeable parameters.
             extra_options: Extra options for optimizers.
+
+        Returns:
+            Minimization results.
         """
         self._start = time.time()
         self._iteration = 0
@@ -154,7 +158,7 @@ class Optimizers:
                 res = optimizer.minimize(self.fun, x0)
 
         else:
-            raise ValueError(f"Got an unkonwn optimizer {self.method}")
+            raise ValueError(f"Got an unknown optimizer {self.method}")
         result = Result()
         result.x = res.x
         result.fun = res.fun
@@ -169,7 +173,7 @@ class Optimizers:
 class RotoSolve:
     r"""Rotosolve optimizer.
 
-    Implementation of Rotosolver assuming three eigenvalues for generators.
+    Implementation of Rotosolve assuming three eigenvalues for generators.
     This works for fermionic generators of the type:
 
     .. math::
@@ -178,7 +182,7 @@ class RotoSolve:
     and,
 
     .. math::
-        \hat{G}_{pqrs} = \hat{a}^\dagger_p \hat{a}^\dagger_q \hat{a}_r \hat{a}_s - \hat{a}^\dagger_s \hat{a}^\dagger_r \hat{a}_p \hat{a}_q
+        \hat{G}_{pqrs} = \hat{a}^\dagger_p \hat{a}^\dagger_q \hat{a}_r \hat{a}_s - \hat{a}^\dagger_s \hat{a}^\dagger_r \hat{a}_q \hat{a}_p
 
     Rotosolve works by exactly reconstructing the energy function in a single parameter:
 
@@ -187,7 +191,7 @@ class RotoSolve:
 
     With :math:`R` being the number of different positive differences between eigenvalues, and :math:`x_\mu=\frac{2\mu}{2R+1}\pi`.
 
-    After the function :math:`E(x)` have been reconstructed the global minima of the function can be found classically.
+    After the function :math:`E(x)` has been reconstructed the global minimum of the function can be found classically.
 
     #. 10.22331/q-2021-01-28-391, Algorithm 1
     #. 10.22331/q-2022-03-30-677, Eq. (57)
@@ -257,7 +261,7 @@ class RotoSolve:
                 values = f_reconstructed(np.linspace(-np.pi, np.pi, int(1e4)))
                 # Find the theta_i that gives the lowest energy.
                 theta = np.linspace(-np.pi, np.pi, int(1e4))[np.argmin(values)]
-                # Run an optimization on the theta_i that gives to the lowest energy in the previous step.
+                # Run an optimization on the theta_i that gives the lowest energy in the previous step.
                 # This is to get more digits precision in value of theta_i.
                 res = scipy.optimize.minimize(
                     f_reconstructed, x0=[theta], jac=f_reconstructed_f_derivative, method="BFGS", tol=1e-12
@@ -279,7 +283,7 @@ class RotoSolve:
             if abs(f_best - f_new) < self.threshold:
                 f_best = f_new
                 x_best = x.copy()
-                success = True  # sucessful optimization
+                success = True  # successful optimization
                 break
             if (f_new - f_best) > 0.0:
                 fails += 1
@@ -298,7 +302,14 @@ class RotoSolve:
 def get_energy_evals(
     f: Callable[[list[float]], float | np.ndarray], x: list[float], idx: int, R: int
 ) -> list[float] | list[np.ndarray]:
-    """Evaluate the function in all points needed for the reconstruction in Rotosolve.
+    r"""Evaluate the function in all points needed for the reconstruction in Rotosolve.
+
+    The function is evaluated in the points,
+
+    .. math::
+        x_\mu = \frac{2\mu}{2R+1}\pi,\qquad \mu = -R,\ldots,R
+
+    #. 10.22331/q-2022-03-30-677, Eq. (57)
 
     Args:
         f: Function to evaluate.
@@ -320,7 +331,7 @@ def get_energy_evals(
 
 @nb.jit(nopython=True)
 def reconstructed_f(x_vals: np.ndarray, energy_vals: list[float] | list[np.ndarray], R: int) -> np.ndarray:
-    r"""Reconstructed the function in terms of sin-functions.
+    r"""Reconstruct the function in terms of sin-functions.
 
     .. math::
         E(x) = \frac{\sin\left(\frac{2R+1}{2}x\right)}{2R+1}\sum_{\mu=-R}^{R}E(x_\mu)\frac{(-1)^\mu}{\sin\left(\frac{x - x_\mu}{2}\right)}
@@ -370,7 +381,14 @@ def reconstructed_f(x_vals: np.ndarray, energy_vals: list[float] | list[np.ndarr
 def get_energy_evals_optimized(
     f: Callable[[list[float], list[float], int], list[float]], x: list[float], idx: int, R: int
 ) -> list[float]:
-    """Evaluate the function in all points needed for the reconstruction in Rotosolve.
+    r"""Evaluate the function in all points needed for the reconstruction in Rotosolve.
+
+    The function is evaluated in the points,
+
+    .. math::
+        x_\mu = \frac{2\mu}{2R+1}\pi,\qquad \mu = -R,\ldots,R
+
+    #. 10.22331/q-2022-03-30-677, Eq. (57)
 
     Args:
         f: Function to evaluate.
@@ -389,7 +407,12 @@ def get_energy_evals_optimized(
 
 @nb.jit(nopython=True)
 def _sinc_derivative(u: np.ndarray) -> np.ndarray:
-    """Derivative of numpy's sinc(x) = sin(pi*x)/(pi*x) w.r.t x.
+    r"""Derivative of numpy's sinc(x) = sin(pi*x)/(pi*x) w.r.t x.
+
+    .. math::
+        \frac{\text{d}\,\text{sinc}\left(u\right)}{\text{d}u} = \frac{\cos\left(\pi u\right)}{u} - \frac{\sin\left(\pi u\right)}{\pi u^2}
+
+    With the limit being zero for :math:`u=0`.
 
     Args:
         u: Input array.
@@ -414,29 +437,31 @@ def reconstructed_f_derivative(
     .. math::
 
         f'(x)
-        = \\sum_{\\mu=-R}^{R} E(x_\\mu)\\,
+        = \sum_{\mu=-R}^{R} E(x_\mu)\,
         \frac{
-            \frac{2R+1}{2\\pi}\\,
-            \\operatorname{sinc}'\\!\\left(\frac{2R+1}{2\\pi}(x - x_\\mu)\right)
-            \\operatorname{sinc}\\!\\left(\frac{1}{2\\pi}(x - x_\\mu)\right)
-            \\;-\\;
-            \frac{1}{2\\pi}\\,
-            \\operatorname{sinc}'\\!\\left(\frac{1}{2\\pi}(x - x_\\mu)\right)
-            \\operatorname{sinc}\\!\\left(\frac{2R+1}{2\\pi}(x - x_\\mu)\right)
+            \frac{2R+1}{2\pi}\,
+            \operatorname{sinc}'\!\left(\frac{2R+1}{2\pi}(x - x_\mu)\right)
+            \operatorname{sinc}\!\left(\frac{1}{2\pi}(x - x_\mu)\right)
+            \;-\;
+            \frac{1}{2\pi}\,
+            \operatorname{sinc}'\!\left(\frac{1}{2\pi}(x - x_\mu)\right)
+            \operatorname{sinc}\!\left(\frac{2R+1}{2\pi}(x - x_\mu)\right)
         }{
-            \\operatorname{sinc}^2\\!\\left(\frac{1}{2\\pi}(x - x_\\mu)\right)
+            \operatorname{sinc}^2\!\left(\frac{1}{2\pi}(x - x_\mu)\right)
         }.
 
-    Here :math:`\\operatorname{sinc}'` denotes the derivative of NumPy's
+    Here :math:`\operatorname{sinc}'` denotes the derivative of NumPy's
     normalized sinc with respect to its argument. For :math:`u \neq 0`,
 
     .. math::
 
-        \\operatorname{sinc}'(u)
-        = \frac{\\cos(\\pi u)}{u}
-          - \frac{\\sin(\\pi u)}{\\pi u^2},
+        \operatorname{sinc}'(u)
+        = \frac{\cos(\pi u)}{u}
+          - \frac{\sin(\pi u)}{\pi u^2},
 
-    and :math:`\\operatorname{sinc}'(0) = 0`.
+    and :math:`\operatorname{sinc}'(0) = 0`.
+
+    #. 10.22331/q-2022-03-30-677, Eq. (57)
 
     Args:
         x_vals: List of points to evaluate the derivative at.

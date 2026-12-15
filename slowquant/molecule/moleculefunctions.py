@@ -57,7 +57,7 @@ def contracted_normalization(
     .. math::
         N = \left[ \frac{\pi^{3/2}(2l-1)!!(2m-1)!!(2n-1)!!}{2^{l+m+n}} \sum_{i,j}^n\frac{a_ia_j}{\left(\alpha_i+\alpha_j\right)^{l+m+n+3/2}} \right]^{-1/2}
 
-    With the cartesian angular moments being :math:`l`, :math:`m`, and :math:`n`, and the Gaussian exponent being :math:`\alpha`, and the contraction coefficients being :math:`a`.
+    With the Cartesian angular moments being :math:`l`, :math:`m`, and :math:`n`, and the Gaussian exponent being :math:`\alpha`, and the contraction coefficients being :math:`a`.
 
     Reference: Fundamentals of Molecular Integrals Evaluation, https://arxiv.org/abs/2007.12057
 
@@ -100,7 +100,26 @@ def primitive_gauss(
     ang_y: int,
     ang_z: int,
 ) -> float:
-    """Primitive Gaussian."""
+    r"""Evaluate primitive Cartesian Gaussian in a point.
+
+    .. math::
+        G(\boldsymbol{r}) = (x-X)^{l}(y-Y)^{m}(z-Z)^{n}\exp\left(-\alpha\left|\boldsymbol{r}-\boldsymbol{R}\right|^2\right)
+
+    Args:
+        coord_x: x-coordinate of the point.
+        coord_y: y-coordinate of the point.
+        coord_z: z-coordinate of the point.
+        center_x: x-coordinate of the Gaussian center.
+        center_y: y-coordinate of the Gaussian center.
+        center_z: z-coordinate of the Gaussian center.
+        exponent: Gaussian exponent.
+        ang_x: Angular moment in x.
+        ang_y: Angular moment in y.
+        ang_z: Angular moment in z.
+
+    Returns:
+        Amplitude of the unnormalized primitive Gaussian.
+    """
     return (
         (coord_x - center_x) ** ang_x
         * (coord_y - center_y) ** ang_y

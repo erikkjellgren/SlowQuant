@@ -4,7 +4,7 @@ from slowquant.unitary_coupled_cluster.operators import a_op
 NUM_ORBS = 7
 
 
-def test_operator_dagger():
+def test_operator_dagger() -> None:
     """Test daggering of fermionic operators."""
     O = a_op(0, "alpha", False, NUM_ORBS)
     assert O.operators_readable == {"a0": 1.0}

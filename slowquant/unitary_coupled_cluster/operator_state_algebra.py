@@ -32,7 +32,7 @@ from slowquant.unitary_coupled_cluster.util import UccStructure, UpsStructure
 
 
 def _init() -> None:
-    # This runs the first time file is imported
+    """Set the number of Numba threads, run the first time the file is imported."""
     print("\nSetting number of Numba threads to 1\n")
     # Defaulting to one thread
     nb.set_num_threads(1)
@@ -55,32 +55,38 @@ def apply_operator_serial(
     tmp_state: np.ndarray,
     factor: float,
 ) -> np.ndarray:
-    """Apply operator to state for a single state wave function.
+    r"""Apply operator to state for a single state wave function.
+
+    .. math::
+        \left|\tilde{\nu}\right> \leftarrow \left|\tilde{\nu}\right> + c\,\hat{a}^\dagger_P\hat{a}_Q\left|\nu\right>
+
+    With :math:`c` being the factor of the operator string, and :math:`P` and :math:`Q` its creation and annihilation indices.
+
 
     This part is outside of propagate_state for performance reasons,
     i.e., Numba JIT.
 
     The algorithm applies an annihilation string to a start determinant to generate a new determinant.
-    This is performed in two step.
+    This is performed in two steps.
 
     Step 1)
     First it is checked if the operator will generate the kill-state.
     This is done by 'bitwise and' with the determinant and annihilation part of the operator,
     and, 'bitwise and' with the determinant and creation part of the operator.
-    Note here, that the creation indices that also exist in the annihilation part,
+    Note here that the creation indices that also exist in the annihilation part,
     are assumed to be screened out, this is how number operators are handled.
 
     Step 2)
-    Second, for all determiant that does not end up in kill-state,
+    Second, for all determinants that do not end up in kill-state,
     loop through the annihilation string,
-    and do a bitflip on the determiant for the given index, and, calculate the phase change.
+    and do a bitflip on the determinant for the given index, and, calculate the phase change.
     No need to check for kill-state in this step, as that is handled by the first step.
 
     Note on do_unsafe)
     For some algorithms it is guaranteed that the application of operators will always
     keep the new determinants within a pre-defined space (in det2idx and idx2det).
-    For these algorithms it is a sign of bug if a keyerror when calling det2idx is found.
-    These algorithms thus does also not need to check for the exsistence of the new determinant in det2idx.
+    For these algorithms it is a sign of a bug if a KeyError is raised when calling det2idx.
+    These algorithms thus do not need to check for the existence of the new determinant in det2idx.
     For other algorithms this 'safety' is not guaranteed, hence the keyword is called 'do_unsafe'.
 
     Args:
@@ -141,32 +147,38 @@ def apply_operator_threaded(
     tmp_state: np.ndarray,
     factor: float,
 ) -> np.ndarray:
-    """Apply operator to state for a single state wave function.
+    r"""Apply operator to state for a single state wave function.
+
+    .. math::
+        \left|\tilde{\nu}\right> \leftarrow \left|\tilde{\nu}\right> + c\,\hat{a}^\dagger_P\hat{a}_Q\left|\nu\right>
+
+    With :math:`c` being the factor of the operator string, and :math:`P` and :math:`Q` its creation and annihilation indices.
+
 
     This part is outside of propagate_state for performance reasons,
     i.e., Numba JIT.
 
     The algorithm removes an annihilation string to a target determinant to generate a new determinant.
-    This is performed in two step.
+    This is performed in two steps.
 
     Step 1)
     First it is checked if the operator will generate the kill-state.
     This is done by 'bitwise and' with the determinant and annihilation part of the operator,
     and, 'bitwise and' with the determinant and creation part of the operator.
-    Note here, that the annihilation indices that also exist in the creation part,
+    Note here that the annihilation indices that also exist in the creation part,
     are assumed to be screened out, this is how number operators are handled.
 
     Step 2)
-    Second, for all determiant that does not end up in kill-state,
+    Second, for all determinants that do not end up in kill-state,
     loop through the annihilation string,
-    and do a bitflip on the determiant for the given index, and, calculate the phase change.
+    and do a bitflip on the determinant for the given index, and, calculate the phase change.
     No need to check for kill-state in this step, as that is handled by the first step.
 
     Note on do_unsafe)
     For some algorithms it is guaranteed that the application of operators will always
     keep the new determinants within a pre-defined space (in det2idx and idx2det).
-    For these algorithms it is a sign of bug if a keyerror when calling det2idx is found.
-    These algorithms thus does also not need to check for the exsistence of the new determinant in det2idx.
+    For these algorithms it is a sign of a bug if a KeyError is raised when calling det2idx.
+    These algorithms thus do not need to check for the existence of the new determinant in det2idx.
     For other algorithms this 'safety' is not guaranteed, hence the keyword is called 'do_unsafe'.
 
     Args:
@@ -223,12 +235,17 @@ def add_operator_matrix(
     do_unsafe: bool,
     factor: float,
 ) -> np.ndarray:
-    """Add matrix representation of annihilation string.
+    r"""Add matrix representation of annihilation string.
 
     This part is outside of propagate_state for performance reasons,
     i.e., Numba JIT.
 
     See 'apply_operator_serial' for algorithmic description.
+
+    .. math::
+        O_{IJ} \leftarrow O_{IJ} + c\left<I\left|\hat{a}^\dagger_P\hat{a}_Q\right|J\right>
+
+    With :math:`c` being the factor of the operator string, and :math:`P` and :math:`Q` its creation and annihilation indices.
 
     Args:
         op_mat: Matrix representation of operator.
@@ -284,7 +301,13 @@ def apply_operator_SA_serial(
     tmp_state: np.ndarray,
     factor: float,
 ) -> np.ndarray:
-    """Apply operator to state for a state-averaged wave function.
+    r"""Apply operator to state for a state-averaged wave function.
+
+    .. math::
+        \left|\tilde{\nu}_n\right> \leftarrow \left|\tilde{\nu}_n\right> + c\,\hat{a}^\dagger_P\hat{a}_Q\left|\nu_n\right>
+
+    With :math:`c` being the factor of the operator string, and :math:`P` and :math:`Q` its creation and annihilation indices.
+
 
     This part is outside of propagate_state for performance reasons,
     i.e., Numba JIT.
@@ -353,7 +376,13 @@ def apply_operator_SA_threaded(
     tmp_state: np.ndarray,
     factor: float,
 ) -> np.ndarray:
-    """Apply operator to state for a state-averaged wave function.
+    r"""Apply operator to state for a state-averaged wave function.
+
+    .. math::
+        \left|\tilde{\nu}_n\right> \leftarrow \left|\tilde{\nu}_n\right> + c\,\hat{a}^\dagger_P\hat{a}_Q\left|\nu_n\right>
+
+    With :math:`c` being the factor of the operator string, and :math:`P` and :math:`Q` its creation and annihilation indices.
+
 
     This part is outside of propagate_state for performance reasons,
     i.e., Numba JIT.
@@ -1453,7 +1482,7 @@ def propagate_state(
         ci_info: Information about the CI space.
         thetas: Active-space parameters.
                Ordered as (S, D, T, ...).
-        wf_struct: wave function structure object.
+        wf_struct: Wave function structure object.
         do_folding: Do folding of operator (default: True).
         do_unsafe: Ignore elements that are outside the space defined in ci_info. (default: False)
                 If not ignored, getting elements outside the space will stop the calculation.
@@ -1622,7 +1651,7 @@ def propagate_state_SA(
         ci_info: Information about the CI space.
         thetas: Active-space parameters.
                Ordered as (S, D, T, ...).
-        wf_struct: wave function structure object.
+        wf_struct: Wave function structure object.
         do_folding: Do folding of operator (default: True).
         do_unsafe: Ignore elements that are outside the space defined in ci_info. (default: False)
                 If not ignored, getting elements outside the space will stop the calculation.
@@ -1762,7 +1791,10 @@ def expectation_value(
     do_folding: bool = True,
     do_unsafe: bool = False,
 ) -> float:
-    """Calculate expectation value of operator using propagate state.
+    r"""Calculate expectation value of operator using propagate state.
+
+    .. math::
+        E = \left<\text{bra}\left|\hat{O}_1\hat{O}_2\cdots\right|\text{ket}\right>
 
     Args:
         bra: Bra state.
@@ -1804,7 +1836,10 @@ def expectation_value_SA(
     wf_struct: UpsStructure | None = None,
     do_folding: bool = True,
 ) -> float:
-    """Calculate expectation value of operator with a SA wave function using propagate state.
+    r"""Calculate expectation value of operator with a SA wave function using propagate state.
+
+    .. math::
+        E = \frac{1}{N}\sum_{n}^{N}\left<\text{bra}_n\left|\hat{O}_1\hat{O}_2\cdots\right|\text{ket}_n\right>
 
     Args:
         bra: Bra state.
@@ -1845,7 +1880,10 @@ def construct_ucc_state(
     ucc_struct: UccStructure,
     dagger: bool = False,
 ) -> np.ndarray:
-    """Construct UCC state by applying UCC unitary to reference state.
+    r"""Construct UCC state by applying UCC unitary to reference state.
+
+    .. math::
+        \left|\tilde\nu\right> = \exp\left(\sum_i\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\nu\right>
 
     Args:
         state: Reference state vector.
@@ -1872,7 +1910,10 @@ def get_ucc_T(
     ucc_struct: UccStructure,
     ci_info: CI_Info,
 ) -> FermionicOperator:
-    """Construct UCC operator.
+    r"""Construct UCC operator.
+
+    .. math::
+        \hat{T} = \sum_i\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)
 
     Args:
         thetas: Active-space parameters.
@@ -1954,7 +1995,7 @@ def construct_ups_state(
     Args:
         state: Reference state vector.
         ci_info: Information about the CI space.
-        thetas: Ansatz parameters values.
+        thetas: Ansatz parameter values.
         ups_struct: Unitary product state structure.
         dagger: If true, do dagger unitaries.
 
@@ -1965,7 +2006,7 @@ def construct_ups_state(
     order = 1
     if dagger:
         order = -1
-    # Loop over all excitation in UPSStructure
+    # Loop over all excitations in UPSStructure
     for exc_type, exc_indices, theta in zip(
         ups_struct.excitation_operator_type[::order], ups_struct.excitation_indices[::order], thetas[::order]
     ):
@@ -2067,7 +2108,7 @@ def construct_ups_state_SA(
     Args:
         state: Reference state vector.
         ci_info: Information about the CI space.
-        thetas: Ansatz parameters values.
+        thetas: Ansatz parameter values.
         ups_struct: Unitary product state structure.
         dagger: If true, do dagger unitaries.
 
@@ -2078,7 +2119,7 @@ def construct_ups_state_SA(
     order = 1
     if dagger:
         order = -1
-    # Loop over all excitation in UPSStructure
+    # Loop over all excitations in UPSStructure
     for exc_type, exc_indices, theta in zip(
         ups_struct.excitation_operator_type[::order], ups_struct.excitation_indices[::order], thetas[::order]
     ):
@@ -2175,8 +2216,12 @@ def propagate_unitary(
     ups_struct: UpsStructure,
     in_place: bool = False,
 ) -> np.ndarray:
-    """Apply unitary from UPS operator number 'idx' to state.
+    r"""Apply unitary from UPS operator number 'idx' to state.
 
+    .. math::
+        \left|\tilde\nu\right> = \exp\left(\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\nu\right>
+
+    #. 10.48550/arXiv.2303.10825, Eq. 32 (v1)
     #. 10.48550/arXiv.2505.00883, Eq. 45, 47, and, 49 (SA doubles)
     #. 10.48550/arXiv.2505.02984, Eq. 35, D1, and, D2 (SA doubles)
 
@@ -2282,8 +2327,12 @@ def propagate_unitary_SA(
     ups_struct: UpsStructure,
     in_place: bool = False,
 ) -> np.ndarray:
-    """Apply unitary from UPS operator number 'idx' to state.
+    r"""Apply unitary from UPS operator number 'idx' to state.
 
+    .. math::
+        \left|\tilde\nu_n\right> = \exp\left(\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\nu_n\right>
+
+    #. 10.48550/arXiv.2303.10825, Eq. 32 (v1)
     #. 10.48550/arXiv.2505.00883, Eq. 45, 47, and, 49 (SA doubles)
     #. 10.48550/arXiv.2505.02984, Eq. 35, D1, and, D2 (SA doubles)
 
@@ -2583,7 +2632,7 @@ def get_grad_action(state: np.ndarray, idx: int, ci_info: CI_Info, ups_struct: U
 
     This function only applies the :math:`\hat{T}_i` part to the state.
 
-    #. 10.48550/arXiv.2303.10825, Eq. 20 (appendix - v1)
+    #. 10.48550/arXiv.2303.10825, Eq. 25 and 26 (v1)
 
     Args:
         state: State vector.
@@ -2659,9 +2708,9 @@ def get_grad_action_SA(
                 &= \exp\left(\theta_i \hat{T}_i\right)\hat{T}_i
         \end{align}
 
-    This function only applies the $\hat{T}_i$ part to the state.
+    This function only applies the :math:`\hat{T}_i` part to the state.
 
-    #. 10.48550/arXiv.2303.10825, Eq. 20 (appendix - v1)
+    #. 10.48550/arXiv.2303.10825, Eq. 25 and 26 (v1)
 
     Args:
         state: State vector.
@@ -2754,7 +2803,10 @@ def get_determinant_expansion_from_operator_on_HF(
     num_active_elec_alpha: int,
     num_active_elec_beta: int,
 ) -> tuple[list[float], list[str]]:
-    """Get determinant expansion from applying operator to HF state.
+    r"""Get determinant expansion from applying operator to HF state.
+
+    .. math::
+        \hat{O}\left|\text{HF}\right> = \sum_i c_i\left|\text{det}_i\right>
 
     Args:
         operator: Fermionic operator.

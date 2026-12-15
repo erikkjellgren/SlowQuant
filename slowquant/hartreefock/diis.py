@@ -16,7 +16,7 @@ class DIIS:
 
     def get_extrapolated_fock_matrix(
         self, fock_matrix: np.ndarray, density_matrix: np.ndarray, S: np.ndarray
-    ):
+    ) -> np.ndarray:
         r"""Calculate F'.
 
         Reference: https://github.com/CrawfordGroup/ProgrammingProjects/tree/master/Project%2308

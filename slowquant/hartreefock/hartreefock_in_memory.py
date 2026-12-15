@@ -19,6 +19,21 @@ def run_hartree_fock(
     r"""Run restricted Hartree-Fock calculation.
 
     Reference: https://github.com/CrawfordGroup/ProgrammingProjects/tree/master/Project%2303
+
+    Args:
+        S: Overlap integral matrix.
+        T: Kinetic-energy integral matrix.
+        V: Nuclear-attraction integral matrix.
+        ERI: Electron-repulsion integral tensor.
+        number_electrons: Number of electrons.
+        log: Logger object.
+        dE_threshold: Convergence threshold for the change in energy.
+        rmsd_threshold: Convergence threshold for the root-sum-square change of the density matrix.
+        max_scf_iterations: Maximum number of SCF iterations.
+        use_diis: Use DIIS acceleration.
+
+    Returns:
+        Electronic energy, MO coefficients, Fock matrix, and density matrix.
     """
     # Logging
     log.add_to_log(f"{'Iter':^4}    {'E_HF':^18}    {'DeltaE':^13}    {'RMS_D':^12}")
@@ -74,7 +89,7 @@ def run_hartree_fock(
         # New SCF Energy
         E = 0.5 * np.einsum("ij,ij->", D, Hcore + F)
 
-        # Convergance
+        # Convergence
         dE = E - E0
         rmsd = np.einsum("ij->", (D - D0) ** 2) ** 0.5
 

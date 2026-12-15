@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 
-from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info, get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import build_operator_matrix
 from slowquant.unitary_coupled_cluster.operators import (
     G1,
@@ -46,7 +47,7 @@ def random_hamiltonian(num_active_orbs: int, seed: int) -> tuple[np.ndarray, np.
     return h_mo, g_mo
 
 
-def assert_matches_unfactorized(op, ci_info, seed: int = 0) -> None:
+def assert_matches_unfactorized(op: FermionicOperator, ci_info: CI_Info, seed: int = 0) -> None:
     """Assert the factorized algebra reproduces the general kernel for one operator.
 
     The reference is built with build_operator_matrix, which goes through the general

@@ -13,7 +13,12 @@ def iterate_t1_sa(
     active_occ_idx: Sequence[int],
     active_unocc_idx: Sequence[int],
 ) -> Generator[tuple[int, int, float], None, None]:
-    """Iterate over T1 spin-adapted operators.
+    r"""Iterate over T1 spin-adapted operators.
+
+    The operators, with the yielded normalization factor, are,
+
+    .. math::
+        \hat{T}_{ai} = \frac{1}{\sqrt{2}}\hat{E}_{ai}
 
     Args:
         active_occ_idx: Indices of strongly occupied orbitals.
@@ -32,7 +37,19 @@ def iterate_t2_sa(
     active_occ_idx: Sequence[int],
     active_unocc_idx: Sequence[int],
 ) -> Generator[tuple[int, int, int, int, float, int], None, None]:
-    """Iterate over T2 spin-adapted operators.
+    r"""Iterate over T2 spin-adapted operators.
+
+    The operators are, for the first four operator types,
+
+    .. math::
+        \hat{T}_{aibj} = \frac{1}{2\sqrt{\left(1+\delta_{ab}\right)\left(1+\delta_{ij}\right)}}\left(\hat{E}_{ai}\hat{E}_{bj} + \hat{E}_{aj}\hat{E}_{bi}\right)
+
+    and for the fifth operator type,
+
+    .. math::
+        \hat{T}^{'}_{aibj} = \frac{1}{2\sqrt{3}}\left(\hat{E}_{ai}\hat{E}_{bj} - \hat{E}_{aj}\hat{E}_{bi}\right)
+
+    #. 10.1063/1.472430, Eq. (15) and Eq. (16)
 
     Args:
         active_occ_idx: Indices of strongly occupied orbitals.
@@ -68,7 +85,12 @@ def iterate_t2_sa(
 def iterate_t1_sa_generalized(
     num_orbs: int,
 ) -> Generator[tuple[int, int, float], None, None]:
-    """Iterate over T1 spin-adapted operators.
+    r"""Iterate over T1 spin-adapted operators.
+
+    The operators, with the yielded normalization factor, are,
+
+    .. math::
+        \hat{T}_{ai} = \frac{1}{\sqrt{2}}\hat{E}_{ai}
 
     Args:
         num_orbs: Number of active spatial orbitals.
@@ -85,7 +107,19 @@ def iterate_t1_sa_generalized(
 def iterate_t2_sa_generalized(
     num_orbs: int,
 ) -> Generator[tuple[int, int, int, int, float, int], None, None]:
-    """Iterate over T2 spin-adapted operators.
+    r"""Iterate over T2 spin-adapted operators.
+
+    The operators are, for the first four operator types,
+
+    .. math::
+        \hat{T}_{aibj} = \frac{1}{2\sqrt{\left(1+\delta_{ab}\right)\left(1+\delta_{ij}\right)}}\left(\hat{E}_{ai}\hat{E}_{bj} + \hat{E}_{aj}\hat{E}_{bi}\right)
+
+    and for the fifth operator type,
+
+    .. math::
+        \hat{T}^{'}_{aibj} = \frac{1}{2\sqrt{3}}\left(\hat{E}_{ai}\hat{E}_{bj} - \hat{E}_{aj}\hat{E}_{bi}\right)
+
+    #. 10.1063/1.472430, Eq. (15) and Eq. (16)
 
     Args:
         num_orbs: Number of active spatial orbitals.
@@ -614,12 +648,15 @@ def iterate_pair_t2(
     active_unocc_idx: Sequence[int],
     num_orbs: int,
 ) -> Generator[tuple[int, int, int, int], None, None]:
-    """Iterate over pair T2 operators.
+    r"""Iterate over pair T2 operators.
 
     Each pair excitation moves both electrons of spatial orbital i into spatial orbital a, and is
     yielded as the blocked spin-orbital indices (a_alpha, i_alpha, a_beta, i_beta), with the
     occupied orbitals outermost. That order is the factor order of the ansatz, as for
     iterate_t2.
+
+    .. math::
+        \hat{T}_{ai} = \hat{a}^\dagger_{a,\alpha}\hat{a}^\dagger_{a,\beta}\hat{a}_{i,\beta}\hat{a}_{i,\alpha}
 
     Args:
         active_occ_idx: Indices of strongly occupied orbitals.
@@ -642,13 +679,16 @@ def iterate_pair_t2(
 def iterate_pair_t2_generalized(
     num_orbs: int,
 ) -> Generator[tuple[int, int, int, int], None, None]:
-    """Iterate over generalized pair T2 operators.
+    r"""Iterate over generalized pair T2 operators.
+
+    .. math::
+        \hat{T}_{ai} = \hat{a}^\dagger_{a,\alpha}\hat{a}^\dagger_{a,\beta}\hat{a}_{i,\beta}\hat{a}_{i,\alpha}
 
     Args:
         num_orbs: Number of active spatial orbitals.
 
     Returns:
-        Generlaized pair T2 operator iteration.
+        Generalized pair T2 operator iteration.
     """
     for i in range(num_orbs):
         for a in range(i + 1, num_orbs):
@@ -664,7 +704,7 @@ class UccStructure:
     __slots__ = ("excitation_indices", "excitation_operator_type", "n_params", "num_active_orbs")
 
     def __init__(self) -> None:
-        """Intialize the unitary coupled cluster ansatz structure."""
+        """Initialize the unitary coupled cluster ansatz structure."""
         self.excitation_indices: list[tuple[int, ...]] = []
         self.excitation_operator_type: list[str] = []
         self.n_params = 0
@@ -686,7 +726,7 @@ class UccStructure:
             excitations: List of fermionic excitations to include.
             occ_idx: Strongly occupied spatial orbital indices.
             unocc_idx: Weakly occupied spatial orbital indices.
-            occ_spin_idx: Stongly occupied spin orbital indices.
+            occ_spin_idx: Strongly occupied spin orbital indices.
             unocc_spin_idx: Weakly occupied spin orbital indices.
             num_orbs: Number of spatial orbitals.
         """
@@ -806,9 +846,17 @@ class UpsStructure:
         self.param_names: list[str] = []
 
     def create_tiled(self, num_active_orbs: int, ansatz_options: dict[str, Any]) -> None:
-        """Create tUPS ansatz.
+        r"""Create tUPS ansatz.
 
-        #. 10.1103/PhysRevResearch.6.023300 (tUPS)
+        For tUPS every block of the brick-wall, acting on the neighboring orbitals :math:`p` and :math:`p+1`, is,
+
+        .. math::
+            \boldsymbol{U}_p = \exp\left(\theta_{p,3}\hat{\kappa}^{(1)}_p\right)\exp\left(\theta_{p,2}\hat{\kappa}^{(2)}_p\right)\exp\left(\theta_{p,1}\hat{\kappa}^{(1)}_p\right)
+
+        With :math:`\hat{\kappa}^{(1)}_p` being the spin-adapted single and :math:`\hat{\kappa}^{(2)}_p` the pair double excitation generator.
+        The QNP block does not have the first single excitation.
+
+        #. 10.1103/PhysRevResearch.6.023300, Eq. 2, 3, and, 4 (tUPS)
         #. 10.1088/1367-2630/ac2cb3 (QNP)
 
         Ansatz Options:
@@ -834,7 +882,7 @@ class UpsStructure:
             if option not in valid_options:
                 raise ValueError(f"Got unknown option for tUPS, {option}. Valid options are: {valid_options}")
         if "n_layers" not in ansatz_options.keys():
-            raise ValueError("tUPS require the option 'n_layers'")
+            raise ValueError("tUPS requires the option 'n_layers'")
         n_layers = ansatz_options["n_layers"]
         do_tups = False
         do_qnp = False
@@ -845,7 +893,7 @@ class UpsStructure:
         if sum((do_tups, do_qnp)) == 0:
             raise ValueError("No tiled ansatz specified.")
         elif sum((do_tups, do_qnp)) > 1:
-            raise ValueError("More than one tiled ansatz specfied.")
+            raise ValueError("More than one tiled ansatz specified.")
         if "skip_last_singles" in ansatz_options.keys():
             skip_last_singles = ansatz_options["skip_last_singles"]
         else:
@@ -876,7 +924,7 @@ class UpsStructure:
                 self.n_params += 1
                 # Second single
                 if n + 1 == n_layers and skip_last_singles and num_active_orbs == 2:
-                    # Special case for two orbital.
+                    # Special case for two orbitals.
                     # Here the layer is only one block, thus,
                     # the last single excitation is earlier than expected.
                     continue
@@ -932,7 +980,7 @@ class UpsStructure:
         #. 10.1021/acs.jctc.8b01004 (k-UpCCGSD)
 
         Ansatz Options:
-            excitations [list[str]]: List of fermionic excitations to include.
+            * excitations [list[str]]: List of fermionic excitations to include.
             * n_layers [int]: Number of layers.
 
         Possible excitations:
@@ -950,7 +998,7 @@ class UpsStructure:
         Args:
             occ_idx: Strongly occupied spatial orbital indices.
             unocc_idx: Weakly occupied spatial orbital indices.
-            occ_spin_idx: Stongly occupied spin orbital indices.
+            occ_spin_idx: Strongly occupied spin orbital indices.
             unocc_spin_idx: Weakly occupied spin orbital indices.
             num_orbs: Number of spatial orbitals.
             ansatz_options: Ansatz options.
@@ -965,9 +1013,9 @@ class UpsStructure:
             if option not in valid_options:
                 raise ValueError(f"Got unknown option for fUCC, {option}. Valid options are: {valid_options}")
         if "n_layers" not in ansatz_options.keys():
-            raise ValueError("fUCC require the option 'n_layers'")
+            raise ValueError("fUCC requires the option 'n_layers'")
         if len(ansatz_options["excitations"]) == 0:
-            raise ValueError("fUCC requires some excitations got none.")
+            raise ValueError("fUCC requires some excitations, got none.")
         excitations = [x.lower() for x in ansatz_options["excitations"]]
         valid_excitations = (
             "s",
@@ -1116,7 +1164,7 @@ class UpsStructure:
         #. 10.1021/acs.jctc.8b01004 (k-UpCCGSD)
 
         Ansatz Options:
-            excitations [list[str]]: List of fermionic excitations to include.
+            * excitations [list[str]]: List of fermionic excitations to include.
             * n_layers [int]: Number of layers.
 
         Possible excitations:
@@ -1127,7 +1175,7 @@ class UpsStructure:
         Args:
             occ_idx: Strongly occupied spatial orbital indices.
             unocc_idx: Weakly occupied spatial orbital indices.
-            occ_spin_idx: Stongly occupied spin orbital indices.
+            occ_spin_idx: Strongly occupied spin orbital indices.
             unocc_spin_idx: Weakly occupied spin orbital indices.
             num_orbs: Number of spatial orbitals.
             ansatz_options: Ansatz options.
@@ -1144,9 +1192,9 @@ class UpsStructure:
                     f"Got unknown option for SDSfUCC, {option}. Valid options are: {valid_options}"
                 )
         if "n_layers" not in ansatz_options.keys():
-            raise ValueError("SDSfUCC require the option 'n_layers'")
+            raise ValueError("SDSfUCC requires the option 'n_layers'")
         if len(ansatz_options["excitations"]) == 0:
-            raise ValueError("SDSfUCC requires some excitations got none.")
+            raise ValueError("SDSfUCC requires some excitations, got none.")
         excitations = [x.lower() for x in ansatz_options["excitations"]]
         valid_excitations = ("d", "pd", "gpd")
         for excitation in excitations:

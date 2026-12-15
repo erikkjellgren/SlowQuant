@@ -1,5 +1,6 @@
 import itertools
 import math
+from collections.abc import Iterator
 
 import pytest
 
@@ -21,7 +22,7 @@ from slowquant.unitary_coupled_cluster.spin_ordering import (
 NUM_ORBS_TESTED = (1, 2, 3, 4, 5)
 
 
-def all_determinants(num_orbs: int):
+def all_determinants(num_orbs: int) -> Iterator[str]:
     """Generate every occupation string of the given length.
 
     Args:

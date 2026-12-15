@@ -7,10 +7,14 @@ test_spin_factorized_algebra, in particular unequal alpha and beta occupations, 
 error in the factorization would show up first.
 """
 
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 
 import slowquant.unitary_coupled_cluster.spin_factorized_algebra as sfa
 from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import build_operator_matrix
 from slowquant.unitary_coupled_cluster.operators import (
     G1,
@@ -45,7 +49,9 @@ def random_two_electron_integrals(rng: np.random.Generator, num_orbs: int) -> np
     return g_mo + np.transpose(g_mo, (2, 3, 0, 1))
 
 
-def random_operator(rng: np.random.Generator, num_orbs: int, num_inactive_orbs: int, num_active_orbs: int):
+def random_operator(
+    rng: np.random.Generator, num_orbs: int, num_inactive_orbs: int, num_active_orbs: int
+) -> tuple[str, FermionicOperator]:
     """Draw a random spin conserving operator.
 
     Args:
@@ -63,11 +69,27 @@ def random_operator(rng: np.random.Generator, num_orbs: int, num_inactive_orbs: 
     num_virtual_orbs = num_orbs - num_inactive_orbs - num_active_orbs
 
     def pick(count: int) -> list[int]:
+        """Draw random active orbitals.
+
+        Args:
+            count: Number of orbitals to draw.
+
+        Returns:
+            Spatial orbital indices in the full space.
+        """
         return [
             int(idx) for idx in rng.integers(num_inactive_orbs, num_inactive_orbs + num_active_orbs, count)
         ]
 
-    def spin(idx: int):
+    def spin(idx: int) -> int:
+        """Give a spatial orbital a random spin.
+
+        Args:
+            idx: Spatial orbital index.
+
+        Returns:
+            Spin-orbital index.
+        """
         return alpha_idx(idx, num_orbs) if rng.integers(0, 2) else beta_idx(idx, num_orbs)
 
     if kind == 0:
@@ -125,8 +147,27 @@ def test_factorized_algebra_matches_general_kernel_on_random_operators() -> None
     coverage = dict.fromkeys((name for name, _ in watched), 0)
     original = {attribute: getattr(sfa, attribute) for _, attribute in watched}
 
-    def counted(name, function):
-        def wrapper(*args, **kwargs):
+    def counted(name: str, function: Callable[..., Any]) -> Callable[..., Any]:
+        """Wrap a kernel so that its calls are counted.
+
+        Args:
+            name: Name the calls are counted under.
+            function: Kernel to wrap.
+
+        Returns:
+            Wrapped kernel.
+        """
+
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            """Count the call and pass it on.
+
+            Args:
+                *args: Positional arguments of the kernel.
+                **kwargs: Keyword arguments of the kernel.
+
+            Returns:
+                What the kernel returns.
+            """
             coverage[name] += 1
             return function(*args, **kwargs)
 

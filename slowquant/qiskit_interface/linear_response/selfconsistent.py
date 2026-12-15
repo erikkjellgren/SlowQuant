@@ -16,7 +16,18 @@ class quantumLR(quantumLRBaseClass):
         skip_orbital_rotations: bool = False,
         do_gradients: bool = True,
     ) -> None:
-        """Run simulation of naive LR matrix elements.
+        r"""Run simulation of self-consistent LR matrix elements.
+
+        Only the active-space part is implemented. The working equations of the matrix elements are,
+
+        .. math::
+            \begin{align}
+            A_{IJ}^{GG} &= \left<\text{CSF}\left|\hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U} \hat{G}_J\right|\text{CSF}\right> - \left<\text{CSF}\left|\hat{G}_I^\dagger \hat{G}_J \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U}\right|\text{CSF}\right>\\
+            B_{IJ}^{GG} &= -\left<\text{CSF}\left|\hat{G}_I^\dagger \hat{G}_J^\dagger \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U}\right|\text{CSF}\right>\\
+            \Sigma_{IJ}^{GG} &= \delta_{IJ}
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 58-60 (v1)
 
         Args:
             skip_orbital_rotations: Skip orbital rotations in the linear response equations.
@@ -107,7 +118,16 @@ class quantumLR(quantumLRBaseClass):
                     self.Sigma[i, j] = 1
 
     def get_transition_dipole(self) -> np.ndarray:
-        """Calculate transition dipole moment.
+        r"""Calculate transition dipole moment.
+
+        Only the active-space part is implemented,
+
+        .. math::
+            \begin{align}
+            t_{\gamma k} &= \sum_I\left(Y_{Ik}^{G}\left<\text{CSF}\left|\hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{\mu}_\gamma \boldsymbol{U}\right|\text{CSF}\right> - Z_{Ik}^{G}\left<\text{CSF}\left|\boldsymbol{U}^\dagger \hat{\mu}_\gamma \boldsymbol{U} \hat{G}_I\right|\text{CSF}\right>\right)
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 81 (v1)
 
         Returns:
             Transition dipole moment.

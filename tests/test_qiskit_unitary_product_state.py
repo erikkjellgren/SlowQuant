@@ -1,6 +1,7 @@
 # type: ignore
 import numpy as np
 import pyscf
+from orbital_phases import canonicalize_mo_coeff
 from qiskit_aer.primitives import Sampler
 from qiskit_nature.second_q.mappers import JordanWignerMapper, ParityMapper
 
@@ -15,7 +16,7 @@ from slowquant.unitary_coupled_cluster.ups_wavefunction import WaveFunctionUPS
 
 
 def test_tups() -> None:
-    """Test tUPS is conventional <--> qiskit compatibile."""
+    """Test tUPS is conventional <--> qiskit compatible."""
     # Setup initial stuff
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -57,7 +58,7 @@ def test_tups() -> None:
 
 
 def test_fucc() -> None:
-    """Test fUCC is conventional <--> qiskit compatibile."""
+    """Test fUCC is conventional <--> qiskit compatible."""
     # Setup initial stuff
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -96,7 +97,7 @@ def test_fucc() -> None:
 
 
 def test_ksafupccgsd() -> None:
-    """Test k-SAfUpCCGSD is conventional <--> qiskit compatibile."""
+    """Test k-SAfUpCCGSD is conventional <--> qiskit compatible."""
     # Setup initial stuff
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -136,7 +137,7 @@ def test_ksafupccgsd() -> None:
 
 
 def test_sdsfuccsd() -> None:
-    """Test SDSfUCCSD is conventional <--> qiskit compatibile."""
+    """Test SDSfUCCSD is conventional <--> qiskit compatible."""
     # Setup initial stuff
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -175,7 +176,7 @@ def test_sdsfuccsd() -> None:
 
 
 def test_ksasdsfupccgsd() -> None:
-    """Test k-SASDSfUpCCGSD is conventional <--> qiskit compatibile."""
+    """Test k-SASDSfUpCCGSD is conventional <--> qiskit compatible."""
     # Setup initial stuff
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -215,7 +216,7 @@ def test_ksasdsfupccgsd() -> None:
 
 
 def test_lih_fucc_allparameters() -> None:
-    """Tests that a change in all parameters in fucc works.
+    """Test that a change in all parameters in fUCC works.
 
     This example was used to test a bug in post-selection.
     """
@@ -253,7 +254,7 @@ def test_lih_fucc_allparameters() -> None:
 
 
 def test_lih_fucc_mappings() -> None:
-    """Tests that parity mapping and jw mapping gives the same for fUCC type wave function."""
+    """Test that parity mapping and jw mapping give the same for fUCC type wave function."""
     atom = "Li .0 .0 .0; H .0 .0 1.672"
     basis = "sto3g"
 
@@ -297,7 +298,7 @@ def test_lih_fucc_mappings() -> None:
 
 
 def test_lih_sdsfucc_mappings() -> None:
-    """Tests that parity mapping and jw mapping gives the same for SDSfUCC type wave function."""
+    """Test that parity mapping and jw mapping give the same for SDSfUCC type wave function."""
     atom = "Li .0 .0 .0; H .0 .0 1.672"
     basis = "sto3g"
 
@@ -341,7 +342,7 @@ def test_lih_sdsfucc_mappings() -> None:
 
 
 def test_lih_tups_mappings() -> None:
-    """Tests that parity mapping and jw mapping gives the same for tUPS type wave function."""
+    """Test that parity mapping and jw mapping give the same for tUPS type wave function."""
     atom = "Li .0 .0 .0; H .0 .0 1.672"
     basis = "sto3g"
 
@@ -556,7 +557,9 @@ def test_pp_ups_to_circuit() -> None:
     SQobj.init_hartree_fock()
     SQobj.hartree_fock.run_restricted_hartree_fock()
 
-    mo_coeff = SQobj.hartree_fock.mo_coeff
+    # The flat start below means a different state for every choice of orbital signs, which the
+    # eigensolver leaves open, so they are fixed first.
+    mo_coeff = canonicalize_mo_coeff(SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix)
     integral_generator = SQobj
 
     WF = WaveFunctionUPS(
@@ -586,7 +589,7 @@ def test_pp_ups_to_circuit() -> None:
 
 
 def test_openshell_reference() -> None:
-    """Test circuit wavefunction for openshell reference."""
+    """Test circuit wavefunction for open-shell reference."""
     mol = pyscf.M(
         atom="H   0.0 0.0 0.0; H   1.0 0.0 0.0; H   0.5 0.8660254038  0.0;",
         basis="sto-3g",

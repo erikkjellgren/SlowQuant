@@ -1396,8 +1396,23 @@ def build_string_rotation_layout(
     beta_arena = get_spin_arena(ci_info, False)
     empty = (np.zeros(0, dtype=np.int32), np.zeros(0, dtype=np.int32), np.zeros(0, dtype=float))
 
-    def take(arena, start, stop, factor):
-        """Copy one term's slice out of the shared arena, with its factor folded into the phase."""
+    def take(
+        arena: tuple[np.ndarray, np.ndarray, np.ndarray], start: int, stop: int, factor: float
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        r"""Copy one term's slice out of the shared arena, with its factor folded into the phase.
+
+        .. math::
+            \Gamma_i \leftarrow c\,\Gamma_i
+
+        Args:
+            arena: Source strings, destination strings and phases of every sub-string of one spin.
+            start: Where the term's slice begins.
+            stop: Where the term's slice ends.
+            factor: Factor of the term, c.
+
+        Returns:
+            Source strings, destination strings and phases of the term.
+        """
         return (
             np.array(arena[0][start:stop], dtype=np.int32),
             np.array(arena[1][start:stop], dtype=np.int32),
@@ -1791,7 +1806,6 @@ def build_spin_cells(
 
 def spin_cell_signatures(
     starts: np.ndarray,
-    members: np.ndarray,
     position: np.ndarray,
     label_of: np.ndarray,
     terms: list[tuple[np.ndarray, np.ndarray, np.ndarray]],
@@ -1812,8 +1826,7 @@ def spin_cell_signatures(
     independent of the determinant count.
 
     Args:
-        starts: Where each cell begins in members.
-        members: Spin strings of every cell.
+        starts: Where each cell begins when the spin strings are listed cell by cell.
         position: Each string's position within its cell.
         label_of: Which cell each string belongs to.
         terms: Each term acting on both spins, as a map over this spin's strings.
@@ -1977,8 +1990,19 @@ def build_spin_block_layout(op: FermionicOperator, ci_info: CI_Info) -> tuple | 
     alpha_arena = get_spin_arena(ci_info, True)
     beta_arena = get_spin_arena(ci_info, False)
 
-    def slices(arena, starts, stops):
-        """Each term's map over the strings of one spin."""
+    def slices(
+        arena: tuple[np.ndarray, np.ndarray, np.ndarray], starts: np.ndarray, stops: np.ndarray
+    ) -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        """Get each term's map over the strings of one spin.
+
+        Args:
+            arena: Source strings, destination strings and phases of every sub-string of one spin.
+            starts: Where each term's slice begins.
+            stops: Where each term's slice ends.
+
+        Returns:
+            Source strings, destination strings and phases of each term.
+        """
         return [(arena[0][s:e], arena[1][s:e], arena[2][s:e]) for s, e in zip(starts, stops)]
 
     alpha_terms = slices(alpha_arena, factorized.mixed_alpha_start, factorized.mixed_alpha_stop)
@@ -1997,10 +2021,10 @@ def build_spin_block_layout(op: FermionicOperator, ci_info: CI_Info) -> tuple | 
     beta_label = np.empty(ci_info.num_beta_strings, dtype=np.int64)
     beta_label[beta_members] = np.repeat(np.arange(len(beta_start) - 1), np.diff(beta_start))
     alpha_sig, alpha_distinct = spin_cell_signatures(
-        alpha_start, alpha_members, alpha_position, alpha_label, alpha_terms, alpha_pure
+        alpha_start, alpha_position, alpha_label, alpha_terms, alpha_pure
     )
     beta_sig, beta_distinct = spin_cell_signatures(
-        beta_start, beta_members, beta_position, beta_label, beta_terms, beta_pure
+        beta_start, beta_position, beta_label, beta_terms, beta_pure
     )
     if max(np.diff(alpha_start).max(), 1) * max(np.diff(beta_start).max(), 1) > MAX_SPIN_CELL_PAIR:
         return None

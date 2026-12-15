@@ -11,6 +11,7 @@ import pytest
 import scipy.linalg
 
 from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import build_operator_matrix
 from slowquant.unitary_coupled_cluster.operators import G2_sa
 from slowquant.unitary_coupled_cluster.spin_factorized_algebra import (
@@ -25,7 +26,7 @@ CASES = (1, 2, 3, 4, 5)
 THETAS = (0.0, 0.29, -1.1, np.pi / 3, 2.3)
 
 
-def generator(case, num_orbs=NUM_ORBS):
+def generator(case: int, num_orbs: int = NUM_ORBS) -> FermionicOperator:
     """Build the spin-adapted double of one case, folded into the active space.
 
     Args:

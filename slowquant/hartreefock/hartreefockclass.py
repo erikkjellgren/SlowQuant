@@ -3,16 +3,18 @@ import numpy as np
 import slowquant.hartreefock.hartreefock_in_memory as hf_in_mem
 import slowquant.hartreefock.unrestricted_hartreefock_in_memory as uhf_in_mem
 from slowquant.logger import _Logger
+from slowquant.molecularintegrals.integralclass import _Integral
 from slowquant.molecularintegrals.integralfunctions import (
     one_electron_integral_transform,
     two_electron_integral_transform,
 )
+from slowquant.molecule.moleculeclass import _Molecule
 from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operators import hamiltonian_full_space
 
 
 class _HartreeFock:
-    def __init__(self, molecule_obj, integral_obj) -> None:
+    def __init__(self, molecule_obj: _Molecule, integral_obj: _Integral) -> None:
         """Initialize Hartree-Fock class.
 
         Args:
@@ -117,7 +119,7 @@ class _HartreeFock:
         r"""Get spin contamination.
 
         .. math::
-            s = \sum_{i,j}^{N_\alpha,N_beta}\left|S_{ij}^{\alpha\beta}\right|^2
+            s = \sum_{i,j}^{N_\alpha,N_\beta}\left|S_{ij}^{\alpha\beta}\right|^2
 
         .. math::
             S_{ij}^{\alpha\beta} = C_{ai}^\alpha C_{bj}^\beta S_{ab}^\mathrm{AO}
@@ -137,8 +139,11 @@ class _HartreeFock:
     def _get_hamiltonian(self, qiskit_form: bool = False) -> FermionicOperator | dict[str, float]:
         """Return electronic Hamiltonian as FermionicOperator.
 
+        Args:
+            qiskit_form: Return the operator in the dictionary form used by Qiskit Nature.
+
         Returns:
-            FermionicOperator.
+            Hamiltonian as a FermionicOperator, or as a dictionary if qiskit_form is True.
         """
         h_mo = one_electron_integral_transform(
             self.mo_coeff, self.int_obj.kinetic_energy_matrix + self.int_obj.nuclear_attraction_matrix

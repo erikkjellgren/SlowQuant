@@ -18,7 +18,7 @@ class IntegralManager:
     )
 
     def __init__(self, integral_obj: SlowQuant | pyscf.gto.mole.Mole) -> None:
-        """Initilize the integral manager.
+        """Initialize the integral manager.
 
         Args:
             integral_obj: Integral generator object, can either be from SlowQuant or PySCF.
@@ -39,7 +39,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             return self.int_obj.nelectron
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
 
     @property
     def kinetic_energy(self) -> np.ndarray:
@@ -51,7 +51,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             kin_int = self.int_obj.intor("int1e_kin")
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._kinetic_energy = kin_int
         return kin_int
 
@@ -65,7 +65,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             nuc_el_int = self.int_obj.intor("int1e_nuc")
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._nuclear_electron_attraction = nuc_el_int
         return nuc_el_int
 
@@ -79,7 +79,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             e2_int = self.int_obj.intor("int2e")
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._electron_electron_repulsion = e2_int
         return e2_int
 
@@ -91,7 +91,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             return self.int_obj.energy_nuc()
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
 
     @property
     def electric_dipole(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -108,13 +108,13 @@ class IntegralManager:
             x, y, z = self.int_obj.intor("int1e_r", comp=3)
             dipole_integrals = (x, y, z)
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._electric_dipole = dipole_integrals
         return dipole_integrals
 
     @property
     def h_ao(self) -> np.ndarray:
-        """One-electron core hamiltonian in AO."""
+        """One-electron core Hamiltonian in AO."""
         if isinstance(self._h_ao, np.ndarray):
             return self._h_ao
         if isinstance(self.int_obj, SlowQuant):
@@ -122,7 +122,7 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             h_core = self.nuclear_electron_attraction + self.kinetic_energy
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._h_ao = h_core
         return h_core
 
@@ -136,6 +136,6 @@ class IntegralManager:
         elif isinstance(self.int_obj, pyscf.gto.mole.Mole):
             overlap_int = self.int_obj.intor("int1e_ovlp")
         else:
-            raise ValueError("Got unknown integral object, {type(self.int_obj)}")
+            raise ValueError(f"Got unknown integral object, {type(self.int_obj)}")
         self._overlap = overlap_int
         return overlap_int

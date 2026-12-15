@@ -7,12 +7,14 @@ matrix element at a time, and the closed form the code used before.
 """
 
 import time
+from collections.abc import Callable
 
 import numpy as np
 import pytest
 import scipy.linalg
 
-from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info, get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import (
     SPIN_ADAPTED_DOUBLE_SERIES,
     apply_blocked_exponential,
@@ -32,7 +34,7 @@ CASES = ("sa_double_2", "sa_double_3", "sa_double_4", "sa_double_5")
 THETAS = (0.0, 0.29, -1.4, np.pi / 3, 2.6)
 
 
-def build_space():
+def build_space() -> CI_Info:
     """Build a small closed-shell CI space.
 
     Returns:
@@ -52,7 +54,7 @@ TOPOLOGY = {
 }
 
 
-def generator(exc_type, num_orbs=NUM_ORBS, offset=0):
+def generator(exc_type: str, num_orbs: int = NUM_ORBS, offset: int = 0) -> FermionicOperator:
     """Build the spin-adapted double of one case, with the indices that case is used with.
 
     Args:
@@ -67,7 +69,9 @@ def generator(exc_type, num_orbs=NUM_ORBS, offset=0):
     return G2_sa(i, j, a, b, int(exc_type[-1]), True, num_orbs=num_orbs)
 
 
-def series_form(state, op, exc_type, theta, ci_info):
+def series_form(
+    state: np.ndarray, op: FermionicOperator, exc_type: str, theta: float, ci_info: CI_Info
+) -> np.ndarray:
     r"""Apply :math:`\exp(\theta\hat{T})` by summing the closed form.
 
     This is the path taken when the generator cannot be blocked, and is what the code did
@@ -241,7 +245,7 @@ def test_the_blocked_exponential_is_faster_than_the_closed_form() -> None:
     state = np.random.default_rng(27).random(len(ci_info.idx2det))
     theta = 0.35
 
-    def best(call):
+    def best(call: Callable[[], np.ndarray]) -> float:
         """Time a call a few times and keep the fastest.
 
         Args:

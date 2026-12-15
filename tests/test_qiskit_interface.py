@@ -1,6 +1,7 @@
 import numpy as np
 import pyscf
 from numpy.testing import assert_allclose
+from orbital_phases import canonicalize_mo_coeff
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 from qiskit_aer.noise.errors import (
@@ -299,6 +300,53 @@ def test_LiH_naive_sampler_ISA() -> None:
     ]
 
     assert np.allclose(excitation_energies, solution, atol=10**-6)
+
+
+def test_LiH_lr_without_rdm() -> None:
+    """Test that naive and projected LR give the same matrices with and without the use of RDMs."""
+    # Define molecule
+    atom = "Li .0 .0 .0; H .0 .0 1.672"
+    basis = "sto-3g"
+
+    # PySCF
+    mol = pyscf.M(atom=atom, basis=basis, unit="angstrom")
+    rhf = pyscf.scf.RHF(mol).run()
+
+    # SlowQuant
+    WF = WaveFunctionUCC(
+        (2, 2),
+        rhf.mo_coeff,
+        mol,
+        excitations=["SAS", "SAD"],
+        include_active_kappa=False,
+    )
+    WF.run_wf_optimization(orbital_optimization=True)
+
+    # Optimize WF with QSQ
+    sampler = SamplerAer()
+    mapper = ParityMapper(num_particles=(1, 1))
+    QI = QuantumInterface(sampler, "fUCCSD", mapper)
+    qWF = WaveFunctionCircuit(
+        (2, 2),
+        WF.c_mo,
+        mol,
+        QI,
+        include_active_kappa=False,
+    )
+    qWF.run_wf_optimization(orbital_optimization=True, opt_type="2step", theta_optimizer="rotosolve")
+
+    for lr_module in (q_naive, q_projected):
+        qLR_rdm = lr_module.quantumLR(qWF, "SD")
+        qLR_rdm.run(do_rdm=True)
+        qLR = lr_module.quantumLR(qWF, "SD")
+        qLR.run(do_rdm=False)
+        num_q = qLR.num_q
+        # The sign of the orbital-orbital block of B only matters if the block is non-zero.
+        assert np.max(np.abs(qLR_rdm.B[:num_q, :num_q])) > 10**-2
+        assert_allclose(qLR.A, qLR_rdm.A, atol=10**-6)
+        assert_allclose(qLR.B, qLR_rdm.B, atol=10**-6)
+        assert_allclose(qLR.Sigma, qLR_rdm.Sigma, atol=10**-6)
+        assert_allclose(qLR.get_excitation_energies(), qLR_rdm.get_excitation_energies(), atol=10**-6)
 
 
 def test_LiH_oscillator_strength() -> None:
@@ -711,6 +759,10 @@ def test_mitigation_nocm() -> None:
     SQobj.set_basis_set("sto-3g")
     SQobj.init_hartree_fock()
     SQobj.hartree_fock.run_restricted_hartree_fock()
+    # The noisy references depend on the sign of each orbital, which the eigensolver leaves open.
+    SQobj.hartree_fock.mo_coeff = canonicalize_mo_coeff(
+        SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix
+    )
 
     # Conventional UPS wave function
     WF = WaveFunctionUPS(
@@ -778,6 +830,10 @@ def test_mitigation() -> None:
     SQobj.set_basis_set("sto-3g")
     SQobj.init_hartree_fock()
     SQobj.hartree_fock.run_restricted_hartree_fock()
+    # The noisy references depend on the sign of each orbital, which the eigensolver leaves open.
+    SQobj.hartree_fock.mo_coeff = canonicalize_mo_coeff(
+        SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix
+    )
 
     # Conventional UPS wave function
     WF = WaveFunctionUPS(
@@ -924,6 +980,10 @@ def test_state_average_M() -> None:
     SQobj.init_hartree_fock()
 
     SQobj.hartree_fock.run_restricted_hartree_fock()
+    # The noisy references depend on the sign of each orbital, which the eigensolver leaves open.
+    SQobj.hartree_fock.mo_coeff = canonicalize_mo_coeff(
+        SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix
+    )
 
     WF = WaveFunctionSAUPS(
         (2, 2),
@@ -1106,6 +1166,10 @@ def test_no_saving() -> None:
     SQobj.init_hartree_fock()
 
     SQobj.hartree_fock.run_restricted_hartree_fock()
+    # The noisy references depend on the sign of each orbital, which the eigensolver leaves open.
+    SQobj.hartree_fock.mo_coeff = canonicalize_mo_coeff(
+        SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix
+    )
 
     WF = WaveFunctionSAUPS(
         (2, 2),
@@ -1177,7 +1241,7 @@ def test_no_saving() -> None:
 
 
 def test_variance_nocm() -> None:
-    """Test variance calculation and noise model for singel reference simualtion."""
+    """Test variance calculation and noise model for single reference simulation."""
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0           0.0  0.0;
@@ -1188,6 +1252,10 @@ def test_variance_nocm() -> None:
     SQobj.set_basis_set("sto-3g")
     SQobj.init_hartree_fock()
     SQobj.hartree_fock.run_restricted_hartree_fock()
+    # The noisy references depend on the sign of each orbital, which the eigensolver leaves open.
+    SQobj.hartree_fock.mo_coeff = canonicalize_mo_coeff(
+        SQobj.hartree_fock.mo_coeff, SQobj.hartree_fock.fock_matrix
+    )
 
     # Conventional UPS wave function
     WF = WaveFunctionUPS(

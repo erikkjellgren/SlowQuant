@@ -4,9 +4,9 @@
 
 ![SlowQuant logo](https://cloud.githubusercontent.com/assets/11976167/26658726/5e125b02-466c-11e7-8790-8412789fc9fb.jpg)
 
-SlowQuant is a molecular quantum chemistry program written in Python for classic and quantum computing.
+SlowQuant is a molecular quantum chemistry program written in Python for classical and quantum computing.
 Its specialty is unitary parameterized wave functions and (time-dependent) linear response in various novel parametrization schemes.
-Even the computational demanding parts are written in Python, so it lacks speed, thus the name SlowQuant.
+Even the computationally demanding parts are written in Python, so it lacks speed, thus the name SlowQuant.
 
 Documentation can be found at:
 
@@ -14,14 +14,14 @@ http://slowquant.readthedocs.io/en/latest/
 
 ## Quantum Computing targeting hardware through Qiskit
 
-Suitable for ideal simulator, shot noise simulator, or quantum hardware via IBM Quantum Hub (Interface via Qiskit)
+Suitable for ideal simulators, shot noise simulators, or quantum hardware via IBM Quantum Hub (interface via Qiskit).
 
 ### Variational quantum eigensolver
 
-- Various fermionic ansätze such as; factorized UCC, tUPS, QNP, etc.
-- Active-space approximation and orbital-optimzation for all ansätze.
+- Various fermionic ansätze, such as factorized UCC, tUPS, QNP, etc.
+- Active-space approximation and orbital optimization for all ansätze.
 - Analytical electronic gradients with parameter-shift rule.
-- Both single reference wave functions, and state-averaged wave fuctions.
+- Both single reference wave functions, and state-averaged wave functions.
 
 ### Linear response
 
@@ -29,8 +29,8 @@ All linear response is up to SDTQ56 with SD being singlet spin-adapted operators
 
 - Naive linear response with contribution from orbital response.
 - Projected linear response with contribution from orbital response.
-- Self-consistent linear response in the active-space.
-- State-transfer linear response in the active-space.
+- Self-consistent linear response in the active space.
+- State-transfer linear response in the active space.
 
 ### Error mitigation techniques
 
@@ -39,7 +39,7 @@ All linear response is up to SDTQ56 with SD being singlet spin-adapted operators
 
 ### Other
 
-- Qubit-wise commutatitive to save on measurements.
+- Qubit-wise commutativity to save on measurements.
 - Pauli saving to save measurements.
 - Efficient implementation of fermionic circuits.
 
@@ -47,12 +47,12 @@ All linear response is up to SDTQ56 with SD being singlet spin-adapted operators
 
 ### Wave functions
 
-All unitary product state wave functions that are in the quantum computing part of SlowQuant are parameter compatible with the state-vector versions.
+All unitary product state wave functions that are in the quantum computing part of SlowQuant are parameter-compatible with the state-vector versions.
 
-- Unitary product state wave functions such as; factorized UCC, tUPS, QNP etc.
+- Unitary product state wave functions, such as factorized UCC, tUPS, QNP etc.
 - Unitary coupled-cluster without factorization or trotterization.
-- Active-space approximation and orbital-optimzation for all wave functions.
-- Both single reference wave functions, and state-averaged wave fuctions.
+- Active-space approximation and orbital optimization for all wave functions.
+- Both single reference wave functions, and state-averaged wave functions.
 
 ### Linear response
 
@@ -65,7 +65,7 @@ All linear response is up to SDTQ56 with SD being singlet spin-adapted operators
 
 ## Usual features
 
-SlowQuant also got some conventional methods, such as Hartree-Fock and molecular integrals.
+SlowQuant also has some conventional methods, such as Hartree-Fock and molecular integrals.
 Just use [PySCF](https://github.com/pyscf/pyscf) instead.
 
 ## Cited in
@@ -89,8 +89,8 @@ Just use [PySCF](https://github.com/pyscf/pyscf) instead.
 | Qiskit Estimator                               | 1fe8c4cac7ff5a620b760ee18ff1a8179cf40898 |
 | RDM trace correction quantum wave function     | e26074fc8aae8dc0f6528308022ad265c5ca18bc |
 | No submatrix saving in proj and all-proj LR    | 3f5df6818c4dbbb2b54606d0a1a4e00badfb766d |
-| Approxmiate Hermitification in linear response | 3f5df6818c4dbbb2b54606d0a1a4e00badfb766d |
-| Approxmiate linear response formalism          | 3f5df6818c4dbbb2b54606d0a1a4e00badfb766d |
+| Approximate Hermitification in linear response | 3f5df6818c4dbbb2b54606d0a1a4e00badfb766d |
+| Approximate linear response formalism          | 3f5df6818c4dbbb2b54606d0a1a4e00badfb766d |
 | KS-DFT                                         | 1b9c5669ab72dfceee0a69c8dca1c67dd4b31bfd |
 | MP2                                            | 46bf811dfcf217ce0c37ddec77d34ef00da769c3 |
 | RPA                                            | 46bf811dfcf217ce0c37ddec77d34ef00da769c3 |

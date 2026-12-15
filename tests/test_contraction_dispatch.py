@@ -12,6 +12,8 @@ import pytest
 
 import slowquant.SlowQuant as sq
 import slowquant.unitary_coupled_cluster.spin_factorized_algebra as sfa
+from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operators import G2, Epq, G2_sa
 from slowquant.unitary_coupled_cluster.spin_ordering import alpha_idx, beta_idx
 from slowquant.unitary_coupled_cluster.ups_wavefunction import WaveFunctionUPS
@@ -20,7 +22,7 @@ NITROGEN = "N 0.0 0.0 0.0; N 0.0 0.0 1.2"
 
 
 @pytest.fixture(scope="module")
-def wave_function():
+def wave_function() -> WaveFunctionUPS:
     """Build a wave function over an active space big enough for the two kernels to differ.
 
     Returns:
@@ -36,7 +38,7 @@ def wave_function():
     return wf
 
 
-def operators(wave_function):
+def operators(wave_function: WaveFunctionUPS) -> list[tuple[str, FermionicOperator, bool]]:
     """Build the Hamiltonian and a few generators, all folded into the active space.
 
     Args:
@@ -80,7 +82,9 @@ def operators(wave_function):
     ]
 
 
-def apply_with(op, state, ci_info, contract):
+def apply_with(
+    op: FermionicOperator, state: np.ndarray, ci_info: CI_Info, contract: bool
+) -> tuple[np.ndarray, float]:
     """Apply an operator with the choice of kernel forced.
 
     Args:
@@ -114,7 +118,7 @@ def apply_with(op, state, ci_info, contract):
     return np.copy(result), best
 
 
-def test_the_hamiltonian_is_contracted_and_generators_are_not(wave_function) -> None:
+def test_the_hamiltonian_is_contracted_and_generators_are_not(wave_function: WaveFunctionUPS) -> None:
     """Test which operators the dispatch sends to the contraction.
 
     Args:
@@ -126,7 +130,7 @@ def test_the_hamiltonian_is_contracted_and_generators_are_not(wave_function) -> 
         assert sfa.prefer_contraction_over_pairs(factorized, wave_function.ci_info) is expected, name
 
 
-def test_the_two_kernels_agree(wave_function) -> None:
+def test_the_two_kernels_agree(wave_function: WaveFunctionUPS) -> None:
     """Test that forcing either kernel gives the same state.
 
     Args:
@@ -139,7 +143,7 @@ def test_the_two_kernels_agree(wave_function) -> None:
         assert np.allclose(paired, contracted, atol=1e-12), name
 
 
-def test_the_contraction_is_faster_for_the_hamiltonian(wave_function) -> None:
+def test_the_contraction_is_faster_for_the_hamiltonian(wave_function: WaveFunctionUPS) -> None:
     """Test that the Hamiltonian really is quicker to contract than to pair.
 
     Both paths are timed in the same process on the same operator, so this compares the two
@@ -158,7 +162,7 @@ def test_the_contraction_is_faster_for_the_hamiltonian(wave_function) -> None:
     )
 
 
-def test_a_generator_would_be_slower_to_contract(wave_function) -> None:
+def test_a_generator_would_be_slower_to_contract(wave_function: WaveFunctionUPS) -> None:
     """Test that the dispatch is right to keep an excitation generator on the pairing.
 
     Args:

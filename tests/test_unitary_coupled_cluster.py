@@ -189,7 +189,7 @@ def test_h2_sto3g_uccsd_lr() -> None:
 def test_h4_sto3g_uccdq() -> None:
     """Test UCCDQ(4,4).
 
-    For this particular system only D and Q contributes to the energy.
+    For this particular system only D and Q contribute to the energy.
     I think :))))
     """
     A = sq.SlowQuant()
@@ -432,7 +432,7 @@ def test_be_sto3g_uccsd_lr_naive() -> None:
 def test_lih_sto3g_uccsd_lr_naive() -> None:
     """Test Linear Response for UCCSD.
 
-    This examples was used to find and fix a bug :)
+    This example was used to find and fix a bug :)
     """
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
@@ -591,7 +591,7 @@ def test_LiH_sto3g_uccsd_lr() -> None:
 
 
 def test_H4_sto3g_uccsdtq() -> None:
-    """Test if SDTQ works, had a bug where T didnt work."""
+    """Test if SDTQ works, had a bug where T didn't work."""
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """H  0.0  0.0  0.0;

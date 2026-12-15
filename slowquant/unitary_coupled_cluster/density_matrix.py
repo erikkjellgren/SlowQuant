@@ -21,7 +21,9 @@ def RDM1(p: int, q: int, num_inactive_orbs: int, num_active_orbs: int, rdm1: np.
                             0 & \text{otherwise} \\
                             \end{array} \right.
 
-    and the symmetry `\Gamma^{[1]}_{pq}=\Gamma^{[1]}_{qp}`:math:.
+    and the symmetry :math:`\Gamma^{[1]}_{pq}=\Gamma^{[1]}_{qp}`.
+
+    #. 10.48550/arXiv.2404.16586, Eq. 51 and S1 (v1)
 
     Args:
         p: Spatial orbital index.
@@ -41,7 +43,7 @@ def RDM1(p: int, q: int, num_inactive_orbs: int, num_active_orbs: int, rdm1: np.
         # All active index
         return rdm1[p - num_inactive_orbs, q - num_inactive_orbs]
     elif p < num_inactive_orbs and q < num_inactive_orbs:
-        # All inactive indx
+        # All inactive index
         if p == q:
             return 2
         return 0
@@ -71,7 +73,9 @@ def RDM2(
                               0 & \text{otherwise} \\
                               \end{array} \right.
 
-    and the symmetry `\Gamma^{[2]}_{pqrs}=\Gamma^{[2]}_{rspq}=\Gamma^{[2]}_{qpsr}=\Gamma^{[2]}_{srqp}`:math:.
+    and the symmetry :math:`\Gamma^{[2]}_{pqrs}=\Gamma^{[2]}_{rspq}=\Gamma^{[2]}_{qpsr}=\Gamma^{[2]}_{srqp}`.
+
+    #. 10.48550/arXiv.2404.16586, Eq. 52 and S2 (v1)
 
     Args:
         p: Spatial orbital index.
@@ -336,6 +340,8 @@ def build_rdm12(ci_coeffs: np.ndarray, ci_info: CI_Info) -> tuple[np.ndarray, np
     processed one at a time, so the memory needed grows with neither the number of states nor
     the size of the expansion, see accumulate_rdm12.
 
+    #. 10.48550/arXiv.2404.16586, Eq. 47 and 48 (v1)
+
     Args:
         ci_coeffs: State, or one state per row for a state-averaged wave function.
         ci_info: Information about the CI space.
@@ -419,6 +425,17 @@ def get_orbital_gradient(
     .. math::
         g_{pq}^{\hat{\kappa}} = \left<0\left|\left[\hat{\kappa}_{pq},\hat{H}\right]\right|0\right>
 
+    With :math:`\hat{\kappa}_{mn} = \hat{E}_{mn} - \hat{E}_{nm}` the working equation is,
+
+    .. math::
+        \begin{align}
+        g_{mn}^{\hat{\kappa}} &= 2\sum_p\left(h_{np}\Gamma^{[1]}_{mp} - h_{pm}\Gamma^{[1]}_{pn}\right)\\
+        &\quad + \sum_{pqr}\left(g_{npqr}\Gamma^{[2]}_{mpqr} - g_{pmqr}\Gamma^{[2]}_{pnqr}
+                 - g_{mpqr}\Gamma^{[2]}_{npqr} + g_{pnqr}\Gamma^{[2]}_{pmqr}\right)
+        \end{align}
+
+    #. 10.48550/arXiv.2404.16586, Eq. S5 and S6 (v1)
+
     Args:
         h_int: One-electron integrals in MO in Hamiltonian.
         g_int: Two-electron integrals in MO in Hamiltonian.
@@ -470,6 +487,19 @@ def get_orbital_gradient_response(
 
     .. math::
         g_{pq}^{\hat{q}} = \left<0\left|\left[\hat{q}_{pq},\hat{H}\right]\right|0\right>
+
+    With :math:`\hat{q}_{mn} = \frac{1}{\sqrt{2}}\hat{E}_{mn}` the working equation is,
+
+    .. math::
+        \begin{align}
+        g_{mn}^{\hat{q}} &= \frac{1}{\sqrt{2}}\sum_p\left(h_{np}\Gamma^{[1]}_{mp} - h_{pm}\Gamma^{[1]}_{pn}\right)\\
+        &\quad + \frac{1}{2\sqrt{2}}\sum_{pqr}\left(g_{npqr}\Gamma^{[2]}_{mpqr} - g_{pmqr}\Gamma^{[2]}_{pnqr}
+                 - g_{mpqr}\Gamma^{[2]}_{npqr} + g_{pnqr}\Gamma^{[2]}_{pmqr}\right)
+        \end{align}
+
+    The first half of the gradient is :math:`g_{mn}^{\hat{q}}`, and the second half is :math:`g_{nm}^{\hat{q}}`.
+
+    #. 10.48550/arXiv.2404.16586, Eq. S5 and S6 (v1)
 
     Args:
         h_int: One-electron integrals in MO in Hamiltonian.
@@ -564,7 +594,14 @@ def get_orbital_response_metric_sigma(
     r"""Calculate the Sigma matrix orbital-orbital block.
 
     .. math::
-        \Sigma_{pq,pq}^{\hat{q},\hat{q}} = \left<0\left|\left[\hat{q}_{pq}^\dagger,\hat{q}_{pq}\right]\right|0\right>
+        \begin{align}
+        \Sigma_{nm,pq}^{\hat{q},\hat{q}} &= \left<0\left|\left[\hat{q}_{nm}^\dagger,\hat{q}_{pq}\right]\right|0\right>\\
+        &= \frac{1}{2}\left(\delta_{mq}\Gamma^{[1]}_{pn} - \delta_{pn}\Gamma^{[1]}_{mq}\right)
+        \end{align}
+
+    With :math:`\hat{q}_{pq} = \frac{1}{\sqrt{2}}\hat{E}_{qp}`.
+
+    #. 10.48550/arXiv.2404.16586, Eq. S26 (v1)
 
     Args:
         kappa_idx: Orbital parameter indices in spatial basis.
@@ -598,7 +635,19 @@ def get_orbital_response_vector_norm(
     r"""Calculate the orbital part of excited state norm.
 
     .. math::
-        N^{\hat{q}} = \sum_k\left<0\left|\left[\hat{O}_{k},\hat{O}_{k}^\dagger\right]\right|0\right>
+        \begin{align}
+        N_k^{\hat{q}} &= \left<0\left|\left[\hat{O}_k^{\hat{q}},\left(\hat{O}_k^{\hat{q}}\right)^\dagger\right]\right|0\right>\\
+        &= \frac{1}{2}\sum_{mn,tu}\left(Z_{mn,k}Z_{tu,k} - Y_{mn,k}Y_{tu,k}\right)
+           \left(\delta_{nu}\Gamma^{[1]}_{mt} - \delta_{mt}\Gamma^{[1]}_{nu}\right)
+        \end{align}
+
+    With,
+
+    .. math::
+        \hat{O}_k^{\hat{q}} = \sum_{mn}\left(Z_{mn,k}\hat{q}_{mn}^\dagger + Y_{mn,k}\hat{q}_{mn}\right),\qquad
+        \hat{q}_{mn} = \frac{1}{\sqrt{2}}\hat{E}_{nm}
+
+    #. 10.48550/arXiv.2404.16586, Eq. 33, 34, and, S26 (v1)
 
     Args:
         kappa_idx: Orbital parameter indices in spatial basis.
@@ -656,7 +705,19 @@ def get_orbital_response_property_gradient(
     r"""Calculate the orbital part of property gradient.
 
     .. math::
-        P^{\hat{q}} = \sum_k\left<0\left|\left[\hat{O}_{k},\hat{X}\right]\right|0\right>
+        \begin{align}
+        P_k^{\hat{q}} &= \left<0\left|\left[\hat{X},\hat{O}_k^{\hat{q}}\right]\right|0\right>\\
+        &= \frac{1}{\sqrt{2}}\sum_{mn}\sum_p\left(Y_{mn,k} - Z_{mn,k}\right)
+           \left(x_{np}\Gamma^{[1]}_{mp} - x_{mp}\Gamma^{[1]}_{np}\right)
+        \end{align}
+
+    With,
+
+    .. math::
+        \hat{O}_k^{\hat{q}} = \sum_{mn}\left(Z_{mn,k}\hat{q}_{mn}^\dagger + Y_{mn,k}\hat{q}_{mn}\right),\qquad
+        \hat{q}_{mn} = \frac{1}{\sqrt{2}}\hat{E}_{nm}
+
+    #. 10.48550/arXiv.2404.16586, Eq. 34, 37, and, S5 (v1)
 
     Args:
         x_mo: Property integral in MO basis.
@@ -702,6 +763,19 @@ def get_orbital_response_hessian_block(
 
     .. math::
         H^{\hat{q},\hat{q}}_{tu,mn} = \left<0\left|\left[\hat{q}_{tu},\left[\hat{H},\hat{q}_{mn}\right]\right]\right|0\right>
+
+    With :math:`\hat{q}_{mn} = \frac{1}{\sqrt{2}}\hat{E}_{mn}` the working equation is,
+
+    .. math::
+        \begin{align}
+        H^{\hat{q},\hat{q}}_{tu,mn} &= \frac{1}{2}\left(h_{nt}\Gamma^{[1]}_{mu} + h_{um}\Gamma^{[1]}_{tn}\right)
+           - \frac{1}{2}\sum_p\left(\delta_{mu}h_{np}\Gamma^{[1]}_{tp} + \delta_{tn}h_{pm}\Gamma^{[1]}_{pu}\right)\\
+        &\quad + \frac{1}{2}\sum_{pq}\left(g_{ntpq}\Gamma^{[2]}_{mupq} - g_{npuq}\Gamma^{[2]}_{mptq} + g_{npqt}\Gamma^{[2]}_{mpqu}\right)\\
+        &\quad + \frac{1}{2}\sum_{pq}\left(g_{umpq}\Gamma^{[2]}_{tnpq} + g_{pmuq}\Gamma^{[2]}_{pntq} - g_{pmqt}\Gamma^{[2]}_{pnqu}\right)\\
+        &\quad - \frac{1}{2}\sum_{pqr}\left(\delta_{mu}g_{npqr}\Gamma^{[2]}_{tpqr} + \delta_{tn}g_{pmqr}\Gamma^{[2]}_{puqr}\right)
+        \end{align}
+
+    #. 10.48550/arXiv.2404.16586, Eq. S10 and S11 (v1)
 
     Args:
         h: Hamiltonian one-electron integrals in MO basis.

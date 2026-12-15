@@ -11,6 +11,7 @@ generator, built with Qiskit's own mapper, so they check the circuits rather tha
 """
 
 import itertools
+from collections.abc import Callable
 
 import numpy as np
 import pytest
@@ -96,12 +97,14 @@ def exact_excitation(key: str, num_orbs: int, theta: float) -> np.ndarray:
     return scipy.linalg.expm(theta * np.asarray(matrix))
 
 
-def circuit_unitary(builder, indices: tuple[int, ...], num_orbs: int, theta: float) -> np.ndarray:
+def circuit_unitary(
+    builder: Callable[..., QuantumCircuit], args: tuple[int, ...], num_orbs: int, theta: float
+) -> np.ndarray:
     """Build the unitary of one of the excitation circuits.
 
     Args:
         builder: Circuit building function.
-        indices: Spin-orbital indices to pass to the builder.
+        args: Integer arguments to pass to the builder, ahead of the circuit and the parameter.
         num_orbs: Number of spatial orbitals.
         theta: Excitation parameter.
 
@@ -110,7 +113,7 @@ def circuit_unitary(builder, indices: tuple[int, ...], num_orbs: int, theta: flo
     """
     parameter = Parameter("t")
     qc = QuantumCircuit(2 * num_orbs)
-    qc = builder(*indices, num_orbs, qc, parameter)
+    qc = builder(*args, qc, parameter)
     return Operator(qc.assign_parameters({parameter: theta})).data
 
 
@@ -168,7 +171,7 @@ def test_double_excitation_circuit(num_orbs: int) -> None:
         topology = sorted_topology(k, l, i, j)
         if topology not in SUPPORTED_TOPOLOGIES:
             continue
-        computed = circuit_unitary(_double_excitation_efficient, (k, l, i, j), num_orbs, THETA)
+        computed = circuit_unitary(_double_excitation_efficient, (k, l, i, j, num_orbs), num_orbs, THETA)
         reference = exact_excitation(f"+_{k} +_{l} -_{j} -_{i}", num_orbs, THETA)
         assert np.allclose(computed, reference, atol=1e-10), f"k={k} l={l} i={i} j={j}"
         seen.add(topology)
@@ -194,7 +197,7 @@ def test_double_excitation_circuit_rejects_unsupported(num_orbs: int) -> None:
         if topology in SUPPORTED_TOPOLOGIES:
             continue
         with pytest.raises(ValueError, match="ordering of creation and annihilation"):
-            circuit_unitary(_double_excitation_efficient, (k, l, i, j), num_orbs, THETA)
+            circuit_unitary(_double_excitation_efficient, (k, l, i, j, num_orbs), num_orbs, THETA)
         rejected.add(topology)
     assert rejected == {"acca", "caac", "caca"}, rejected
 

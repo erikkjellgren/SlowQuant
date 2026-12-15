@@ -35,7 +35,28 @@ class LinearResponse(LinearResponseBaseClass):
         wave_function: WaveFunctionUCC | WaveFunctionUPS,
         excitations: str,
     ) -> None:
-        """Initialize linear response by calculating the needed matrices.
+        r"""Initialize linear response by calculating the needed matrices.
+
+        The working equations of the matrix elements are,
+
+        .. math::
+            \begin{align}
+            A_{IJ}^{qq} &= \left<\text{CSF}\left|\hat{q}_I^\dagger \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U} \hat{q}_J\right|\text{CSF}\right>\\
+            &\quad - \frac{1}{2}\left<\text{CSF}\left|\hat{q}_I^\dagger \hat{q}_J \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            &\quad - \frac{1}{2}\left<0\left|\hat{H} \boldsymbol{U} \hat{q}_I^\dagger \hat{q}_J\right|\text{CSF}\right>\\
+            B_{IJ}^{qq} &= -\left<\text{CSF}\left|\hat{q}_I^\dagger \hat{q}_J^\dagger \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            \Sigma_{IJ}^{qq} &= \delta_{IJ}\\
+            A_{IJ}^{Gq} &= \left<\text{CSF}\left|\hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U} \hat{q}_J\right|\text{CSF}\right>\\
+            B_{IJ}^{Gq} &= -\frac{1}{2}\left<\text{CSF}\left|\hat{G}_I^\dagger \hat{q}_J^\dagger \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            &\quad - \frac{1}{2}\left<\text{CSF}\left|\hat{q}_J^\dagger \hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            A_{IJ}^{GG} &= \left<\text{CSF}\left|\hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{H} \boldsymbol{U} \hat{G}_J\right|\text{CSF}\right>\\
+            &\quad - \frac{1}{2}\left<\text{CSF}\left|\hat{G}_I^\dagger \hat{G}_J \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            &\quad - \frac{1}{2}\left<0\left|\hat{H} \boldsymbol{U} \hat{G}_I^\dagger \hat{G}_J\right|\text{CSF}\right>\\
+            B_{IJ}^{GG} &= -\left<\text{CSF}\left|\hat{G}_I^\dagger \hat{G}_J^\dagger \boldsymbol{U}^\dagger \hat{H}\right|0\right>\\
+            \Sigma_{IJ}^{GG} &= \delta_{IJ}
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 67-69 (v1)
 
         Args:
             wave_function: Wave function object.
@@ -67,7 +88,7 @@ class LinearResponse(LinearResponseBaseClass):
             raise ValueError(f"Got incompatible wave function type, {type(self.wf)}")
         num_det = ci_info.num_dets
         self.ref_coeffs = np.zeros(num_det)
-        # Assembled in the human readable interleaved ordering, where the three spaces are
+        # Assembled in the human-readable interleaved ordering, where the three spaces are
         # contiguous, then converted to the blocked ordering the CI space uses.
         ref_det = (
             "1" * self.wf.num_inactive_spin_orbs + self.wf._ref_det + "0" * self.wf.num_virtual_spin_orbs
@@ -282,7 +303,18 @@ class LinearResponse(LinearResponseBaseClass):
                     self.Sigma[i + idx_shift, j + idx_shift] = 1
 
     def get_transition_dipole(self) -> np.ndarray:
-        """Calculate transition dipole moment.
+        r"""Calculate transition dipole moment.
+
+        The transition dipole moment is the sum of an orbital part and an active-space part,
+
+        .. math::
+            \begin{align}
+            t_{\gamma k} &= t_{\gamma k}^{q} + t_{\gamma k}^{G}\\
+            t_{\gamma k}^{q} &= \sum_I\left(Y_{Ik}^{q}\left<\text{CSF}\left|\hat{q}_I^\dagger \boldsymbol{U}^\dagger \hat{\mu}_\gamma\right|0\right> - Z_{Ik}^{q}\left<0\left|\hat{\mu}_\gamma \boldsymbol{U} \hat{q}_I\right|\text{CSF}\right>\right)\\
+            t_{\gamma k}^{G} &= \sum_I\left(Y_{Ik}^{G}\left<\text{CSF}\left|\hat{G}_I^\dagger \boldsymbol{U}^\dagger \hat{\mu}_\gamma\right|0\right> - Z_{Ik}^{G}\left<0\left|\hat{\mu}_\gamma \boldsymbol{U} \hat{G}_I\right|\text{CSF}\right>\right)
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 83 (v1)
 
         Returns:
             Transition dipole moment.

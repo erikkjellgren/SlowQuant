@@ -29,7 +29,26 @@ class LinearResponse(LinearResponseBaseClass):
         wave_function: WaveFunctionUCC | WaveFunctionUPS,
         excitations: str,
     ) -> None:
-        """Initialize linear response by calculating the needed matrices.
+        r"""Initialize linear response by calculating the needed matrices.
+
+        The working equations of the matrix elements are,
+
+        .. math::
+            \begin{align}
+            A_{IJ}^{qq} &= \left<0\left|\hat{q}_I^\dagger \hat{H} \hat{q}_J\right|0\right> - E_0\left<0\left|\hat{q}_I^\dagger \hat{q}_J\right|0\right>\\
+            \Sigma_{IJ}^{qq} &= \left<0\left|\hat{q}_I^\dagger \hat{q}_J\right|0\right>\\
+            A_{IJ}^{Gq} &= \left<0\left|\hat{G}_I^\dagger \left[\hat{H},\hat{q}_J\right]\right|0\right>\\
+            A_{IJ}^{GG} &= \left<0\left|\hat{G}_I^\dagger \hat{H} \hat{G}_J\right|0\right> - E_0\left<0\left|\hat{G}_I^\dagger \hat{G}_J\right|0\right>\\
+            &\quad + E_0\left<0\left|\hat{G}_I^\dagger\right|0\right>\left<0\left|\hat{G}_J\right|0\right>\\
+            &\quad - \frac{1}{2}\left<0\left|\hat{G}_I^\dagger\right|0\right>\left<0\left|\hat{H} \hat{G}_J\right|0\right>\\
+            &\quad - \frac{1}{2}\left<0\left|\hat{G}_I^\dagger \hat{H}\right|0\right>\left<0\left|\hat{G}_J\right|0\right>\\
+            B_{IJ}^{GG} &= \frac{1}{2}\left<0\left|\hat{G}_I^\dagger \hat{H}\right|0\right>\left<0\left|\hat{G}_J^\dagger\right|0\right>\\
+            &\quad + \frac{1}{2}\left<0\left|\hat{G}_J^\dagger \hat{H}\right|0\right>\left<0\left|\hat{G}_I^\dagger\right|0\right>\\
+            &\quad - E_0\left<0\left|\hat{G}_I^\dagger\right|0\right>\left<0\left|\hat{G}_J^\dagger\right|0\right>\\
+            \Sigma_{IJ}^{GG} &= \left<0\left|\hat{G}_I^\dagger \hat{G}_J\right|0\right> - \left<0\left|\hat{G}_I^\dagger\right|0\right>\left<0\left|\hat{G}_J\right|0\right>
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 70-72 (v1)
 
         Args:
             wave_function: Wave function object.
@@ -49,7 +68,7 @@ class LinearResponse(LinearResponseBaseClass):
         print("Gs", len(self.G_ops))
         print("qs", len(self.q_ops))
         if len(self.q_ops) != 0:
-            grad = get_orbital_gradient_response(  # proj-q and naive-q lead to same working equations
+            grad = get_orbital_gradient_response(  # proj-q and naive-q lead to the same working equations
                 self.wf.h_mo,
                 self.wf.g_mo,
                 self.wf.kappa_no_activeactive_idx,
@@ -280,7 +299,20 @@ class LinearResponse(LinearResponseBaseClass):
                 self.Sigma[i + idx_shift, j + idx_shift] = self.Sigma[j + idx_shift, i + idx_shift] = val
 
     def get_transition_dipole(self) -> np.ndarray:
-        """Calculate transition dipole moment.
+        r"""Calculate transition dipole moment.
+
+        The transition dipole moment is the sum of an orbital part and an active-space part,
+
+        .. math::
+            \begin{align}
+            t_{\gamma k} &= t_{\gamma k}^{q} + t_{\gamma k}^{G}\\
+            t_{\gamma k}^{q} &= \left<0\left|\left[\hat{\mu}_\gamma,\hat{O}_k^{q}\right]\right|0\right>\\
+            \hat{O}_k^{q} &= \sum_I\left(Z_{Ik}^{q}\hat{q}_I^\dagger + Y_{Ik}^{q}\hat{q}_I\right)\\
+            t_{\gamma k}^{G} &= \sum_I\left(Y_{Ik}^{G} - Z_{Ik}^{G}\right)\\
+            &\quad \times\left(\left<0\left|\hat{G}_I^\dagger \hat{\mu}_\gamma\right|0\right> - \left<0\left|\hat{G}_I^\dagger\right|0\right>\left<0\left|\hat{\mu}_\gamma\right|0\right>\right)
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 79 (v1)
 
         Returns:
             Transition dipole moment.

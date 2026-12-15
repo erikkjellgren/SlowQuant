@@ -7,12 +7,14 @@ element at a time.
 """
 
 import time
+from collections.abc import Callable
 
 import numpy as np
 import pytest
 import scipy.linalg
 
-from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info, get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import (
     apply_generator_exponential,
     apply_generator_exponential_SA,
@@ -28,7 +30,7 @@ NUM_ORBS = 6
 NUM_ELEC = 6
 
 
-def build_space():
+def build_space() -> CI_Info:
     """Build a small closed-shell CI space.
 
     Returns:
@@ -37,7 +39,7 @@ def build_space():
     return get_indexing(0, NUM_ORBS, 0, NUM_ELEC // 2, NUM_ELEC // 2)
 
 
-def series_form(state, op, theta, ci_info):
+def series_form(state: np.ndarray, op: FermionicOperator, theta: float, ci_info: CI_Info) -> np.ndarray:
     r"""Apply :math:`\exp(\theta\hat{T})` as the sum of its three terms.
 
     This is the form the code used before the rotation was introduced, and the form a
@@ -59,7 +61,7 @@ def series_form(state, op, theta, ci_info):
     )
 
 
-def generators(num_orbs):
+def generators(num_orbs: int) -> list[tuple[str, FermionicOperator]]:
     """Build one generator of every type the ansatz builders emit.
 
     Args:
@@ -81,7 +83,7 @@ def generators(num_orbs):
 
 @pytest.mark.parametrize("name, op", generators(NUM_ORBS))
 @pytest.mark.parametrize("theta", (0.0, 0.37, -1.2, np.pi / 2, 3.0))
-def test_rotation_matches_the_matrix_exponential(name: str, op, theta: float) -> None:
+def test_rotation_matches_the_matrix_exponential(name: str, op: FermionicOperator, theta: float) -> None:
     """Test the rotation against a dense exponential of the generator.
 
     Args:
@@ -97,7 +99,7 @@ def test_rotation_matches_the_matrix_exponential(name: str, op, theta: float) ->
 
 
 @pytest.mark.parametrize("name, op", generators(NUM_ORBS))
-def test_rotation_matches_the_series_it_replaces(name: str, op) -> None:
+def test_rotation_matches_the_series_it_replaces(name: str, op: FermionicOperator) -> None:
     """Test the rotation against the three-term sum it replaces.
 
     Args:
@@ -115,7 +117,7 @@ def test_rotation_matches_the_series_it_replaces(name: str, op) -> None:
 
 
 @pytest.mark.parametrize("name, op", generators(NUM_ORBS))
-def test_the_unitary_is_orthogonal(name: str, op) -> None:
+def test_the_unitary_is_orthogonal(name: str, op: FermionicOperator) -> None:
     """Test that the rotation preserves the norm and undoes itself.
 
     Args:
@@ -132,7 +134,7 @@ def test_the_unitary_is_orthogonal(name: str, op) -> None:
 
 
 @pytest.mark.parametrize("name, op", generators(NUM_ORBS))
-def test_the_incoming_state_is_left_alone(name: str, op) -> None:
+def test_the_incoming_state_is_left_alone(name: str, op: FermionicOperator) -> None:
     """Test that the rotation does not write into the state it was handed.
 
     Args:
@@ -175,7 +177,7 @@ def test_spin_adapted_doubles_are_not_a_pairing(case: int) -> None:
     assert build_rotation_layout(op, ci_info) is None
 
 
-def extended_space():
+def extended_space() -> CI_Info:
     """Build the extended space the self-consistent linear response uses.
 
     Returns:
@@ -254,7 +256,7 @@ def test_rotation_is_faster_than_the_series_it_replaces() -> None:
     state = np.random.default_rng(10).random(len(ci_info.idx2det))
     theta = 0.3
 
-    def best(call):
+    def best(call: Callable[[], np.ndarray]) -> float:
         """Time a call a few times and keep the fastest.
 
         Args:

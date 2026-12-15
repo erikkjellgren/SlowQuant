@@ -55,7 +55,12 @@ class WaveFunctionUPS:
         resolve_unpaired_idx: str = "both",
         do_pp: bool = False,
     ) -> None:
-        """Initialize UPS wave function.
+        r"""Initialize UPS wave function.
+
+        .. math::
+            \left|0\right> = \prod_{i=N}^{1}\exp\left(\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\text{CSF}\right>
+
+        #. 10.48550/arXiv.2303.10825, Eq. 13 (v1)
 
         Args:
             active_space: (num_active_elec, num_active_orbs) or ((num_active_elec_alpha, num_active_elec_beta), num_active_orbs),
@@ -71,7 +76,7 @@ class WaveFunctionUPS:
                                   'both', include spatial index in both occ and unocc idx list.
                                   'occ', include spatial index only in occ idx list.
                                   'unocc', include spatial index only in unocc idx list.
-            do_pp: Make perfect-pairing reference determinant. Will also reorder the orbitalers to match the determinant.
+            do_pp: Make perfect-pairing reference determinant. Will also reorder the orbitals to match the determinant.
         """
         if ansatz_options is None:
             ansatz_options = {}
@@ -82,14 +87,14 @@ class WaveFunctionUPS:
             if active_space[0] % 2 == 0:
                 cas = ((active_space[0] // 2, active_space[0] // 2), active_space[1])
             else:
-                # Odd number of electrons mean one electron must be unpaired.
+                # Odd number of electrons means one electron must be unpaired.
                 cas = ((active_space[0] // 2 + 1, active_space[0] // 2), active_space[1])
         else:
             cas = ((active_space[0][0], active_space[0][1]), active_space[1])
         # Init stuff
         self.int_gen = IntegralManager(integral_generator)
         if np.sum(cas[0]) > self.int_gen.num_elec:
-            raise ValueError("More active electrons than total number electrons.")
+            raise ValueError("More active electrons than total number of electrons.")
         if (np.sum(cas[0]) % 2 == 0 and self.int_gen.num_elec % 2 == 1) or (
             np.sum(cas[0]) % 2 == 1 and self.int_gen.num_elec % 2 == 0
         ):
@@ -152,7 +157,7 @@ class WaveFunctionUPS:
             if len(pp_det) != self.num_active_spin_orbs or pp_det.count("1") != self.num_active_elec:
                 raise ValueError("Perfect pairing determinant violates orbital or electron numbers")
 
-            # Swap mo coefficients to resembles pp layout
+            # Swap mo coefficients to resemble pp layout
             hf_det = "1" * self.num_active_elec + "0" * (self.num_active_spin_orbs - self.num_active_elec)
             hole = [i for i, (h, p) in enumerate(zip(hf_det, pp_det)) if h == "1" and p == "0"]
             part = [i for i, (h, p) in enumerate(zip(hf_det, pp_det)) if h == "0" and p == "1"]
@@ -179,7 +184,7 @@ class WaveFunctionUPS:
                     ref_beta += 1
             if ref_alpha != self.num_active_elec_alpha or ref_beta != self.num_active_elec_beta:
                 raise ValueError(
-                    "Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha, self.num_active_elec_beta})."
+                    f"Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha}, {self.num_active_elec_beta})."
                 )
         else:
             ref_det = ""
@@ -404,7 +409,7 @@ class WaveFunctionUPS:
             theta_vals: theta values.
         """
         if len(theta_vals) != len(self._thetas):
-            raise ValueError(f"Expected {len(self._thetas)} theta1 values got {len(theta_vals)}")
+            raise ValueError(f"Expected {len(self._thetas)} theta1 values, got {len(theta_vals)}")
         self._rdm1 = None
         self._rdm2 = None
         self._rdm3 = None
@@ -487,7 +492,12 @@ class WaveFunctionUPS:
 
     @property
     def rdm1(self) -> np.ndarray:
-        """Calculate one-electron reduced density matrix in the active space.
+        r"""Calculate one-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[1]}_{pq} = \left<0\left|\hat{E}_{pq}\right|0\right>
+
+        #. 10.48550/arXiv.2404.16586, Eq. 47 (v1)
 
         Returns:
             One-electron reduced density matrix.
@@ -498,7 +508,12 @@ class WaveFunctionUPS:
 
     @property
     def rdm2(self) -> np.ndarray:
-        """Calculate two-electron reduced density matrix in the active space.
+        r"""Calculate two-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[2]}_{pqrs} = \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\right|0\right> - \delta_{rq}\Gamma^{[1]}_{ps}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 48 (v1)
 
         Returns:
             Two-electron reduced density matrix.
@@ -509,9 +524,18 @@ class WaveFunctionUPS:
 
     @property
     def rdm3(self) -> np.ndarray:
-        """Calculate three-electron reduced density matrix in the active space.
+        r"""Calculate three-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[3]}_{pqrstu} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\right|0\right>
+                - \delta_{ts}\Gamma^{[2]}_{pqru} - \delta_{rq}\Gamma^{[2]}_{pstu} - \delta_{tq}\Gamma^{[2]}_{purs}\\
+            &\quad - \delta_{ts}\delta_{rq}\Gamma^{[1]}_{pu}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 49 (v1)
 
         Returns:
             Three-electron reduced density matrix.
@@ -574,9 +598,22 @@ class WaveFunctionUPS:
 
     @property
     def rdm4(self) -> np.ndarray:
-        """Calculate four-electron reduced density matrix in the active space.
+        r"""Calculate four-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[4]}_{pqrstumn} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\hat{E}_{mn}\right|0\right>
+                - \delta_{rq}\Gamma^{[3]}_{pstumn} - \delta_{tq}\Gamma^{[3]}_{pursmn} - \delta_{mq}\Gamma^{[3]}_{pnrstu}\\
+            &\quad - \delta_{mu}\Gamma^{[3]}_{pqrstn} - \delta_{ts}\Gamma^{[3]}_{pqrumn} - \delta_{ms}\Gamma^{[3]}_{pqrntu}\\
+            &\quad - \delta_{mu}\delta_{rq}\Gamma^{[2]}_{pstn} - \delta_{mu}\delta_{tq}\Gamma^{[2]}_{pnrs}
+                - \delta_{ts}\delta_{mu}\Gamma^{[2]}_{pqrn} - \delta_{ts}\delta_{rq}\Gamma^{[2]}_{pumn}\\
+            &\quad - \delta_{ts}\delta_{mq}\Gamma^{[2]}_{pnru} - \delta_{ms}\delta_{rq}\Gamma^{[2]}_{pntu}
+                - \delta_{ms}\delta_{tq}\Gamma^{[2]}_{purn} - \delta_{mu}\delta_{ts}\delta_{rq}\Gamma^{[1]}_{pn}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 50 (v1)
 
         Returns:
             Four-electron reduced density matrix.
@@ -704,7 +741,7 @@ class WaveFunctionUPS:
         r"""Check orthonormality of orbitals.
 
         .. math::
-            \boldsymbol{I} = \boldsymbol{C}_\text{MO}\boldsymbol{S}\boldsymbol{C}_\text{MO}^T
+            \boldsymbol{I} = \boldsymbol{C}_\text{MO}^T\boldsymbol{S}\boldsymbol{C}_\text{MO}
         """
         S_ortho = one_electron_integral_transform(self.c_mo, self.int_gen.overlap)
         one = np.identity(len(S_ortho))
@@ -713,7 +750,10 @@ class WaveFunctionUPS:
 
     @property
     def energy_elec(self) -> float:
-        """Get electronic energy.
+        r"""Get electronic energy.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Returns:
             Electronic energy.
@@ -730,8 +770,11 @@ class WaveFunctionUPS:
     def _get_hamiltonian(self, qiskit_form: bool = False) -> FermionicOperator | dict[str, float]:
         """Return electronic Hamiltonian as FermionicOperator.
 
+        Args:
+            qiskit_form: Return the operator in the dictionary form used by Qiskit Nature.
+
         Returns:
-            FermionicOperator.
+            Hamiltonian as a FermionicOperator, or as a dictionary if qiskit_form is True.
         """
         H = self.energy_hamiltonian
         H = H.get_folded_operator(self.num_inactive_orbs, self.num_active_orbs, self.num_virtual_orbs)
@@ -763,20 +806,20 @@ class WaveFunctionUPS:
             theta_optimizer: Optimizer used for theta optimization in 2step optimizer.
             orbital_optimizer: Optimizer used for orbital optimization in 2step optimizer.
             opt_type: Optimization type, can be '1step' or '2step'.
-            is_silent_subiterations: Silence sub iterations in 2step.
+            is_silent_subiterations: Silence subiterations in 2step.
         """
         if len(self.kappa) == 0 and orbital_optimization:
-            print("No kappa parameters turning off orbital optimization.")
+            print("No kappa parameters, turning off orbital optimization.")
             orbital_optimization = False
         if len(self.thetas) == 0 and theta_optimization:
-            print("No thetas parameters turning off theta optimization.")
+            print("No theta parameters, turning off theta optimization.")
             theta_optimization = False
         if opt_type.lower() == "2step" and (not orbital_optimization or not theta_optimization):
             if not orbital_optimization:
-                print("Orbital optimization not requested changing optimizer type to 1step.")
+                print("Orbital optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
             elif not theta_optimization:
-                print("theta optimization not requested changing optimizer type to 1step.")
+                print("theta optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
         print("### Parameters information:")
         if orbital_optimization:
@@ -802,10 +845,16 @@ class WaveFunctionUPS:
         orbital_optimizer: str,
         is_silent_subiterations: bool,
     ) -> None:
-        """Run two step optimization of wave function.
+        """Run two-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            theta_optimizer: Optimizer used for theta optimization.
+            orbital_optimizer: Optimizer used for orbital optimization.
+            is_silent_subiterations: Silence subiterations.
         """
         e_old = 1e12
         print("Full optimization")
@@ -904,10 +953,16 @@ class WaveFunctionUPS:
         theta_optimization: bool,
         one_step_optimizer: str,
     ) -> None:
-        """Run one step optimization of wave function.
+        """Run one-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            orbital_optimization: Perform orbital optimization.
+            theta_optimization: Perform theta optimization.
+            one_step_optimizer: Optimizer used for the simultaneous optimization of all parameters.
         """
         if one_step_optimizer.lower() == "rotosolve" and orbital_optimization:
             raise ValueError(
@@ -967,7 +1022,10 @@ class WaveFunctionUPS:
     def _calc_energy_optimization(
         self, parameters: list[float], theta_optimization: bool, kappa_optimization: bool
     ) -> float:
-        """Calculate electronic energy.
+        r"""Calculate electronic energy.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Args:
             parameters: Orbital rotation and ansatz parameters.
@@ -1044,7 +1102,7 @@ class WaveFunctionUPS:
         ever held. The overlap is taken without forming
         :math:`\hat{T}_j\left|\psi_{j-1}\right>`, see get_grad_overlap.
 
-        #. 10.48550/arXiv.2303.10825, Eq. 36 and 37 (v1)
+        #. 10.48550/arXiv.2303.10825, Eq. 33-37 (v1)
 
         Args:
             parameters: Ansatz and orbital rotation parameters.
@@ -1103,7 +1161,7 @@ class WaveFunctionUPS:
                     )[0]
                 )
                 # Product rule implications on reference bra and CSF ket
-                # See 10.48550/arXiv.2303.10825, Eq. 20 (appendix - v1)
+                # See 10.48550/arXiv.2303.10825, Eq. 37 (v1)
                 # Both of these are this function's own working vectors, so the unitary is
                 # applied to them rather than to a copy.
                 bra_vec = propagate_unitary(
@@ -1133,7 +1191,14 @@ class WaveFunctionUPS:
         theta_diffs: list[float],
         theta_idx: int,
     ) -> list[float]:
-        """Calculate electronic energy.
+        r"""Calculate electronic energy.
+
+        The energy is evaluated for every shifted value :math:`\theta_{d,\mu}` of the parameter being optimized,
+
+        .. math::
+            E_\mu = \left<0\left(\theta_{d,\mu}\right)\left|\hat{H}\right|0\left(\theta_{d,\mu}\right)\right>
+
+        #. 10.22331/q-2021-01-28-391, Algorithm 1
 
         Args:
             parameters: Ansatz parameters.

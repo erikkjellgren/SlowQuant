@@ -18,7 +18,26 @@ def run_unrestricted_hartree_fock(
     max_scf_iterations: int,
     use_diis: bool = True,
 ) -> tuple[float, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    r"""Run unrestricted Hartree-Fock calculation."""
+    r"""Run unrestricted Hartree-Fock calculation.
+
+    Args:
+        S: Overlap integral matrix.
+        T: Kinetic-energy integral matrix.
+        V: Nuclear-attraction integral matrix.
+        ERI: Electron-repulsion integral tensor.
+        number_electrons_alpha: Number of alpha electrons.
+        number_electrons_beta: Number of beta electrons.
+        lumo_homo_mix_coeff: Mixing coefficient of the LUMO into the HOMO, used to break the symmetry of the initial guess.
+        log: Logger object.
+        dE_threshold: Convergence threshold for the change in energy.
+        rmsd_threshold: Convergence threshold for the root-sum-square change of the density matrices.
+        max_scf_iterations: Maximum number of SCF iterations.
+        use_diis: Use DIIS acceleration.
+
+    Returns:
+        Electronic energy, alpha and beta MO coefficients, alpha and beta Fock matrices,
+        and alpha and beta density matrices.
+    """
     # Logging
     log.add_to_log(
         f"{'Iter':^4}    {'E_UHF':^18}    {'DeltaE':^13}    {'RMS_D_alpha':^12}    {'RMS_D_beta':^12}"
@@ -101,7 +120,7 @@ def run_unrestricted_hartree_fock(
             "ij,ij->", D_beta, Hcore + F_beta
         )
 
-        # Convergance
+        # Convergence
         dE = E - E0
         rmsd_alpha = np.einsum("ij->", (D_alpha - D0_alpha) ** 2) ** 0.5
         rmsd_beta = np.einsum("ij->", (D_beta - D0_beta) ** 2) ** 0.5

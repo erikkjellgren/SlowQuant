@@ -20,7 +20,10 @@ def single_excitation(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get single excitation circuit.
+    r"""Get single excitation circuit.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_a\hat{a}_i - \hat{a}^\dagger_i\hat{a}_a\right)\right)
 
     Args:
         i: Strongly occupied spin orbital index.
@@ -34,7 +37,7 @@ def single_excitation(
         Single excitation circuit.
     """
     if isinstance(mapper, JordanWignerMapper):
-        qc = _single_excitation_efficient(a, i, num_orbs, qc, theta)
+        qc = _single_excitation_efficient(a, i, qc, theta)
     else:
         qc = _single_excitation_trotter(i, a, num_orbs, qc, theta, mapper)
     return qc
@@ -50,7 +53,10 @@ def double_excitation(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get double excitation circuit.
+    r"""Get double excitation circuit.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_a\hat{a}^\dagger_b\hat{a}_j\hat{a}_i - \hat{a}^\dagger_i\hat{a}^\dagger_j\hat{a}_b\hat{a}_a\right)\right)
 
     Args:
         i: Strongly occupied spin orbital index.
@@ -80,7 +86,12 @@ def sa_single_excitation(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get spin-adapted single singlet excitation circuit.
+    r"""Get spin-adapted single singlet excitation circuit.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{E}_{ai} - \hat{E}_{ia}\right)\right)
+
+    The factor :math:`1/\sqrt{2}` of the normalized spin-adapted operator is absorbed in :math:`\theta`.
 
     Args:
         i: Strongly occupied spatial orbital index.
@@ -91,7 +102,7 @@ def sa_single_excitation(
         mapper: Fermionic to qubit mapper.
 
     Returns:
-        Spin-adpated singlet single excitation circuit.
+        Spin-adapted singlet single excitation circuit.
     """
     if isinstance(mapper, JordanWignerMapper):
         qc = _sa_single_excitation_efficient(a, i, num_orbs, qc, theta)
@@ -101,14 +112,14 @@ def sa_single_excitation(
 
 
 def _single_excitation_efficient(
-    k: int, i: int, num_orbs: int, qc: QuantumCircuit, theta: Parameter | ParameterExpression
+    k: int, i: int, qc: QuantumCircuit, theta: Parameter | ParameterExpression
 ) -> QuantumCircuit:
     r"""Exact circuit for single excitation.
 
     Implementation of the following operator,
 
     .. math::
-       \boldsymbol{U} = \exp\left(\theta\hat{a}^\dagger_k\hat{a}_i\right)
+       \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_k\hat{a}_i - \hat{a}^\dagger_i\hat{a}_k\right)\right)
 
     #. 10.1103/PhysRevA.102.062612, Fig. 3 and Fig. 8
     #. 10.1038/s42005-021-00730-0, Fig. 1
@@ -116,7 +127,6 @@ def _single_excitation_efficient(
     Args:
         k: Weakly occupied spin orbital index.
         i: Strongly occupied spin orbital index.
-        num_orbs: Number of spatial orbitals.
         qc: Quantum circuit.
         theta: Circuit parameter.
 
@@ -160,7 +170,7 @@ def _double_excitation_efficient(
     Implementation of the following operator,
 
     .. math::
-       \boldsymbol{U} = \exp\left(\theta\hat{a}^\dagger_k\hat{a}^\dagger_l\hat{a}_j\hat{a}_i\right)
+       \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_k\hat{a}^\dagger_l\hat{a}_j\hat{a}_i - \hat{a}^\dagger_i\hat{a}^\dagger_j\hat{a}_l\hat{a}_k\right)\right)
 
     #. 10.1103/PhysRevA.102.062612, Fig. 6, Fig. 7, and, Fig. 9
     #. 10.1038/s42005-021-00730-0, Fig. 2
@@ -183,7 +193,7 @@ def _double_excitation_efficient(
     # indices, because the Jordan-Wigner strings run between them in sorted order. Writing the
     # sorted indices as c for creation and a for annihilation, "aacc" is a same-spin double and
     # "acac" a double whose two spins share a pair of spatial orbitals; "ccaa" is "aacc" with the
-    # excitation reversed, which the swaps below normalise. The nested and crossed orderings
+    # excitation reversed, which the swaps below normalize. The nested and crossed orderings
     # "acca", "caac" and "caca" are not implemented. Under interleaved spin-orbital ordering only
     # "aacc" ever occurred, which is why this used to be a simple comparison.
     sorted_kinds = "".join(kind for _, kind in sorted(((k, "c"), (l, "c"), (i, "a"), (j, "a"))))
@@ -302,13 +312,15 @@ def _sa_single_excitation_efficient(
     Implementation of the following operator,
 
     .. math::
-       \boldsymbol{U} = \exp\left(\frac{\theta}{\sqrt{2}}\left(\hat{E}_{ki} - \hat{E}_{ik}^\dagger\right)\right)
+       \boldsymbol{U} = \exp\left(\theta\left(\hat{E}_{ki} - \hat{E}_{ik}\right)\right)
 
     Implemented as,
 
     .. math::
-       \boldsymbol{U} = \exp\left(\frac{\theta}{\sqrt{2}}\hat{a}^\dagger_{k,\alpha}\hat{a}_{i,\alpha}\right)
-                        \exp\left(\frac{\theta}{\sqrt{2}}\hat{a}^\dagger_{k,\beta}\hat{a}_{i,\beta}\right)
+       \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_{k,\alpha}\hat{a}_{i,\alpha} - \hat{a}^\dagger_{i,\alpha}\hat{a}_{k,\alpha}\right)\right)
+                        \exp\left(\theta\left(\hat{a}^\dagger_{k,\beta}\hat{a}_{i,\beta} - \hat{a}^\dagger_{i,\beta}\hat{a}_{k,\beta}\right)\right)
+
+    The factor :math:`1/\sqrt{2}` of the normalized spin-adapted operator is absorbed in :math:`\theta`.
 
     Args:
         k: Weakly occupied spatial orbital index.
@@ -320,8 +332,8 @@ def _sa_single_excitation_efficient(
     Returns:
         Single singlet spin-adapted excitation circuit.
     """
-    qc = _single_excitation_efficient(alpha_idx(k, num_orbs), alpha_idx(i, num_orbs), num_orbs, qc, theta)
-    qc = _single_excitation_efficient(beta_idx(k, num_orbs), beta_idx(i, num_orbs), num_orbs, qc, theta)
+    qc = _single_excitation_efficient(alpha_idx(k, num_orbs), alpha_idx(i, num_orbs), qc, theta)
+    qc = _single_excitation_efficient(beta_idx(k, num_orbs), beta_idx(i, num_orbs), qc, theta)
     return qc
 
 
@@ -333,10 +345,19 @@ def _single_excitation_trotter(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get single excitation as a trotterized fermionic operator.
+    r"""Get single excitation as a trotterized fermionic operator.
 
-    The Pauli string from the mapped fermionic operator are sorted
-    lexicographically to make the circuit shorter from gate cancelation.
+    The Pauli strings from the mapped fermionic operator are sorted
+    lexicographically to make the circuit shorter from gate cancellation.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_a\hat{a}_i - \hat{a}^\dagger_i\hat{a}_a\right)\right)
+
+    The exponential is approximated by a first-order Trotter expansion over the mapped Pauli strings,
+
+    .. math::
+        \boldsymbol{U} \approx \prod_k\exp\left(-\text{i}\theta f_k P_k\right),\qquad
+        \hat{T} - \hat{T}^\dagger \rightarrow -\text{i}\sum_k f_k P_k
 
     Args:
         i: Strongly occupied spin orbital index.
@@ -377,10 +398,19 @@ def _double_excitation_trotter(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get double excitation as a trotterized fermionic operator.
+    r"""Get double excitation as a trotterized fermionic operator.
 
-    The Pauli string from the mapped fermionic operator are sorted
+    The Pauli strings from the mapped fermionic operator are sorted
     lexicographically to make the circuit shorter from gate cancellation.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{a}^\dagger_a\hat{a}^\dagger_b\hat{a}_j\hat{a}_i - \hat{a}^\dagger_i\hat{a}^\dagger_j\hat{a}_b\hat{a}_a\right)\right)
+
+    The exponential is approximated by a first-order Trotter expansion over the mapped Pauli strings,
+
+    .. math::
+        \boldsymbol{U} \approx \prod_k\exp\left(-\text{i}\theta f_k P_k\right),\qquad
+        \hat{T} - \hat{T}^\dagger \rightarrow -\text{i}\sum_k f_k P_k
 
     Args:
         i: Strongly occupied spin orbital index.
@@ -423,7 +453,12 @@ def _sa_single_excitation_trotter(
     theta: Parameter | ParameterExpression,
     mapper: FermionicMapper,
 ) -> QuantumCircuit:
-    """Get spin-adapted singlet single excitation as a trotterized fermionic operator.
+    r"""Get spin-adapted singlet single excitation as a trotterized fermionic operator.
+
+    .. math::
+        \boldsymbol{U} = \exp\left(\theta\left(\hat{E}_{ai} - \hat{E}_{ia}\right)\right)
+
+    The alpha and beta parts are applied one after the other, see _single_excitation_trotter.
 
     Args:
         i: Strongly occupied spatial orbital index.
@@ -446,7 +481,10 @@ def _sa_single_excitation_trotter(
 def upslayout2circuit(
     upslayout: UpsStructure, num_orbs: int, mapper: FermionicMapper
 ) -> tuple[QuantumCircuit, dict[str, int]]:
-    """Convert a unitary product state wavefunction to a circuit representation.
+    r"""Convert a unitary product state wavefunction to a circuit representation.
+
+    .. math::
+        \boldsymbol{U} = \prod_{i=N}^{1}\exp\left(\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)
 
     Args:
         upslayout: Unitary product state layout.

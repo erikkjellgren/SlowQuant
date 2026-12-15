@@ -73,7 +73,35 @@ def expansion_coefficients(
 
 @jit(float64(int64, float64), nopython=True, cache=True)
 def boys_function(n: int, z: float) -> float:
-    r"""Calculate Boys function."""
+    r"""Calculate Boys function.
+
+    .. math::
+        F_n(z) = \int_0^1 t^{2n}\exp\left(-zt^2\right)\mathrm{d}t
+
+    Evaluated in closed form for :math:`n=0`, as the limit for small :math:`z`, by the asymptotic form for
+    large :math:`z`, and otherwise by the series,
+
+    .. math::
+        F_0(z) = \sqrt{\frac{\pi}{4z}}\,\mathrm{erf}\left(\sqrt{z}\right)
+
+    .. math::
+        F_n(0) = \frac{1}{2n+1}
+
+    .. math::
+        F_n(z) \approx \frac{(2n-1)!!}{2^{n+1}}\sqrt{\frac{\pi}{z^{2n+1}}},\quad\quad z>25
+
+    .. math::
+        F_n(z) = \exp\left(-z\right)(2n-1)!!\sum_{i=0}^\infty\frac{(2z)^i}{(2n+2i+1)!!}
+
+    Reference: Molecular Electronic-Structure Theory, https://onlinelibrary.wiley.com/doi/book/10.1002/9781119019572
+
+    Args:
+        n: Order of the Boys function.
+        z: Argument of the Boys function.
+
+    Returns:
+        Value of the Boys function.
+    """
     if n == 0 and z < 10**-10:
         F = 1.0
     elif n == 0:
@@ -101,7 +129,7 @@ def boys_function(n: int, z: float) -> float:
 def hermite_coulomb_integral(
     angular_x: int, angular_y: int, angular_z: int, p: float, PC: np.ndarray
 ) -> np.ndarray:
-    r"""Calculate Hermite coulomb integral.
+    r"""Calculate Hermite Coulomb integral.
 
     .. math::
         R^n_{t+1,u,v} = t*R^{n+1}_{t-1,u,v} + X_{PC}R^{n+1}_{tuv}
@@ -116,6 +144,16 @@ def hermite_coulomb_integral(
         R^{n}_{000} = (-2p)^nF_n\left(pR^2_{PC}\right)
 
     Reference: Molecular Electronic-Structure Theory, https://onlinelibrary.wiley.com/doi/book/10.1002/9781119019572
+
+    Args:
+        angular_x: Maximum order of the Hermite Gaussian in x.
+        angular_y: Maximum order of the Hermite Gaussian in y.
+        angular_z: Maximum order of the Hermite Gaussian in z.
+        p: Sum of the exponents of the two Gaussians.
+        PC: Vector from the nucleus to the center of the product Gaussian.
+
+    Returns:
+        Hermite Coulomb integrals, :math:`R^0_{tuv}`, for all orders up to the maximum ones.
     """
     X_PC, Y_PC, Z_PC = PC
     R_PC = (X_PC**2 + Y_PC**2 + Z_PC**2) ** 0.5
@@ -157,10 +195,21 @@ def hermite_multipole_integral(
         M_t^{e+1} = tM_{t-1}^e + X_{PC}M_t^e + \frac{1}{2p}M_{t+1}^e
 
     .. math::
-        M_t^0 = \delta_{t0}\left(\frac{\pi}{p}\right)^(1/2)
+        M_t^0 = \delta_{t0}\left(\frac{\pi}{p}\right)^{1/2}
 
     .. math::
         M_t^e = 0,\quad\quad t>e
+
+    Args:
+        A_x: x-coordinate of first Gaussian.
+        B_x: x-coordinate of second Gaussian.
+        C_x: x-coordinate of the multipole origin.
+        a: Exponent of first Gaussian.
+        b: Exponent of second Gaussian.
+        multipole_order: Maximum multipole order.
+
+    Returns:
+        Hermite multipole integrals, indexed as [e, t].
     """
     p = a + b
     P_x = (a * A_x + b * B_x) / p

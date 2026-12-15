@@ -48,7 +48,10 @@ class WaveFunctionUCC:
         include_active_kappa: bool = True,
         resolve_unpaired_idx: str = "both",
     ) -> None:
-        """Initialize UCC wave function.
+        r"""Initialize UCC wave function.
+
+        .. math::
+            \left|0\right> = \exp\left(\sum_i\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\text{CSF}\right>
 
         Possible excitations:
             * S: Add single excitations.
@@ -82,14 +85,14 @@ class WaveFunctionUCC:
             if active_space[0] % 2 == 0:
                 cas = ((active_space[0] // 2, active_space[0] // 2), active_space[1])
             else:
-                # Odd number of electrons mean one electron must be unpaired.
+                # Odd number of electrons means one electron must be unpaired.
                 cas = ((active_space[0] // 2 + 1, active_space[0] // 2), active_space[1])
         else:
             cas = ((active_space[0][0], active_space[0][1]), active_space[1])
         # Init stuff
         self.int_gen = IntegralManager(integral_generator)
         if np.sum(cas[0]) > self.int_gen.num_elec:
-            raise ValueError("More active electrons than total number electrons.")
+            raise ValueError("More active electrons than total number of electrons.")
         if (np.sum(cas[0]) % 2 == 0 and self.int_gen.num_elec % 2 == 1) or (
             np.sum(cas[0]) % 2 == 1 and self.int_gen.num_elec % 2 == 0
         ):
@@ -135,7 +138,7 @@ class WaveFunctionUCC:
                     ref_beta += 1
             if ref_alpha != self.num_active_elec_alpha or ref_beta != self.num_active_elec_beta:
                 raise ValueError(
-                    "Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha, self.num_active_elec_beta})."
+                    f"Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha}, {self.num_active_elec_beta})."
                 )
         else:
             ref_det = ""
@@ -316,7 +319,7 @@ class WaveFunctionUCC:
             theta_vals: theta values.
         """
         if len(theta_vals) != len(self._thetas):
-            raise ValueError(f"Expected {len(self._thetas)} theta1 values got {len(theta_vals)}")
+            raise ValueError(f"Expected {len(self._thetas)} theta1 values, got {len(theta_vals)}")
         self._rdm1 = None
         self._rdm2 = None
         self._rdm3 = None
@@ -371,7 +374,12 @@ class WaveFunctionUCC:
 
     @property
     def rdm1(self) -> np.ndarray:
-        """Calculate one-electron reduced density matrix in the active space.
+        r"""Calculate one-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[1]}_{pq} = \left<0\left|\hat{E}_{pq}\right|0\right>
+
+        #. 10.48550/arXiv.2404.16586, Eq. 47 (v1)
 
         Returns:
             One-electron reduced density matrix.
@@ -394,7 +402,12 @@ class WaveFunctionUCC:
 
     @property
     def rdm2(self) -> np.ndarray:
-        """Calculate two-electron reduced density matrix in the active space.
+        r"""Calculate two-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[2]}_{pqrs} = \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\right|0\right> - \delta_{rq}\Gamma^{[1]}_{ps}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 48 (v1)
 
         Returns:
             Two-electron reduced density matrix.
@@ -441,9 +454,18 @@ class WaveFunctionUCC:
 
     @property
     def rdm3(self) -> np.ndarray:
-        """Calculate three-electron reduced density matrix in the active space.
+        r"""Calculate three-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[3]}_{pqrstu} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\right|0\right>
+                - \delta_{ts}\Gamma^{[2]}_{pqru} - \delta_{rq}\Gamma^{[2]}_{pstu} - \delta_{tq}\Gamma^{[2]}_{purs}\\
+            &\quad - \delta_{ts}\delta_{rq}\Gamma^{[1]}_{pu}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 49 (v1)
 
         Returns:
             Three-electron reduced density matrix.
@@ -506,9 +528,22 @@ class WaveFunctionUCC:
 
     @property
     def rdm4(self) -> np.ndarray:
-        """Calculate four-electron reduced density matrix in the active space.
+        r"""Calculate four-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[4]}_{pqrstumn} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\hat{E}_{mn}\right|0\right>
+                - \delta_{rq}\Gamma^{[3]}_{pstumn} - \delta_{tq}\Gamma^{[3]}_{pursmn} - \delta_{mq}\Gamma^{[3]}_{pnrstu}\\
+            &\quad - \delta_{mu}\Gamma^{[3]}_{pqrstn} - \delta_{ts}\Gamma^{[3]}_{pqrumn} - \delta_{ms}\Gamma^{[3]}_{pqrntu}\\
+            &\quad - \delta_{mu}\delta_{rq}\Gamma^{[2]}_{pstn} - \delta_{mu}\delta_{tq}\Gamma^{[2]}_{pnrs}
+                - \delta_{ts}\delta_{mu}\Gamma^{[2]}_{pqrn} - \delta_{ts}\delta_{rq}\Gamma^{[2]}_{pumn}\\
+            &\quad - \delta_{ts}\delta_{mq}\Gamma^{[2]}_{pnru} - \delta_{ms}\delta_{rq}\Gamma^{[2]}_{pntu}
+                - \delta_{ms}\delta_{tq}\Gamma^{[2]}_{purn} - \delta_{mu}\delta_{ts}\delta_{rq}\Gamma^{[1]}_{pn}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 50 (v1)
 
         Returns:
             Four-electron reduced density matrix.
@@ -636,7 +671,7 @@ class WaveFunctionUCC:
         r"""Check orthonormality of orbitals.
 
         .. math::
-            \boldsymbol{I} = \boldsymbol{C}_\text{MO}\boldsymbol{S}\boldsymbol{C}_\text{MO}^T
+            \boldsymbol{I} = \boldsymbol{C}_\text{MO}^T\boldsymbol{S}\boldsymbol{C}_\text{MO}
         """
         S_ortho = one_electron_integral_transform(self.c_mo, self.int_gen.overlap)
         one = np.identity(len(S_ortho))
@@ -645,7 +680,10 @@ class WaveFunctionUCC:
 
     @property
     def energy_elec(self) -> float:
-        """Get electronic energy.
+        r"""Get electronic energy.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Returns:
             Electronic energy.
@@ -690,20 +728,20 @@ class WaveFunctionUCC:
             theta_optimizer: Optimizer used for theta optimization in 2step optimizer.
             orbital_optimizer: Optimizer used for orbital optimization in 2step optimizer.
             opt_type: Optimization type, can be '1step' or '2step'.
-            is_silent_subiterations: Silence sub iterations in 2step.
+            is_silent_subiterations: Silence subiterations in 2step.
         """
         if len(self.kappa) == 0 and orbital_optimization:
-            print("No kappa parameters turning off orbital optimization.")
+            print("No kappa parameters, turning off orbital optimization.")
             orbital_optimization = False
         if len(self.thetas) == 0 and theta_optimization:
-            print("No thetas parameters turning off theta optimization.")
+            print("No theta parameters, turning off theta optimization.")
             theta_optimization = False
         if opt_type.lower() == "2step" and (not orbital_optimization or not theta_optimization):
             if not orbital_optimization:
-                print("Orbital optimization not requested changing optimizer type to 1step.")
+                print("Orbital optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
             elif not theta_optimization:
-                print("theta optimization not requested changing optimizer type to 1step.")
+                print("theta optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
         print("### Parameters information:")
         if orbital_optimization:
@@ -763,10 +801,16 @@ class WaveFunctionUCC:
         orbital_optimizer: str,
         is_silent_subiterations: bool,
     ) -> None:
-        """Run two step optimization of wave function.
+        """Run two-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            theta_optimizer: Optimizer used for theta optimization.
+            orbital_optimizer: Optimizer used for orbital optimization.
+            is_silent_subiterations: Silence subiterations.
         """
         e_old = 1e12
         print("Full optimization")
@@ -845,10 +889,16 @@ class WaveFunctionUCC:
         theta_optimization: bool,
         one_step_optimizer: str,
     ) -> None:
-        """Run one step optimization of wave function.
+        """Run one-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            orbital_optimization: Perform orbital optimization.
+            theta_optimization: Perform theta optimization.
+            one_step_optimizer: Optimizer used for the simultaneous optimization of all parameters.
         """
         print("--------Iteration # | Iteration time [s] | Electronic energy [Hartree]")
         energy = partial(
@@ -994,7 +1044,7 @@ class WaveFunctionUCC:
                 1 / 2
             )  # half-precision of double-precision floating-point numbers
             if eps < 10e-13:
-                raise ValueError(f"Cannot perform finite-difference step-size is too small, {eps}")
+                raise ValueError(f"Cannot perform finite-difference, step-size is too small, {eps}")
             Hket = propagate_state(
                 [Hamiltonian],
                 self.ci_coeffs,

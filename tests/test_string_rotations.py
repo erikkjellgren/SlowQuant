@@ -12,7 +12,8 @@ import numpy as np
 import pytest
 import scipy.linalg
 
-from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info, get_indexing, get_indexing_extended
+from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operator_state_algebra import (
     apply_generator_exponential,
     apply_generator_exponential_SA,
@@ -32,7 +33,7 @@ NUM_ORBS = 6
 THETAS = (0.0, 0.31, -1.2, np.pi / 2, 2.4)
 
 
-def space(num_orbs=NUM_ORBS, num_alpha=3, num_beta=3):
+def space(num_orbs: int = NUM_ORBS, num_alpha: int = 3, num_beta: int = 3) -> CI_Info:
     """Build a spin-product CI space.
 
     Args:
@@ -46,7 +47,7 @@ def space(num_orbs=NUM_ORBS, num_alpha=3, num_beta=3):
     return get_indexing(0, num_orbs, 0, num_alpha, num_beta)
 
 
-def generators(num_orbs=NUM_ORBS):
+def generators(num_orbs: int = NUM_ORBS) -> list[tuple[str, FermionicOperator, int]]:
     """One generator of each shape a pairing can take.
 
     Args:
@@ -88,7 +89,9 @@ def generators(num_orbs=NUM_ORBS):
 
 @pytest.mark.parametrize("name, op, kind", generators())
 @pytest.mark.parametrize("theta", THETAS)
-def test_string_rotation_matches_the_matrix_exponential(name: str, op, kind: int, theta: float) -> None:
+def test_string_rotation_matches_the_matrix_exponential(
+    name: str, op: FermionicOperator, kind: int, theta: float
+) -> None:
     """Test the string rotation against a dense exponential of the generator.
 
     Args:
@@ -106,7 +109,7 @@ def test_string_rotation_matches_the_matrix_exponential(name: str, op, kind: int
 
 
 @pytest.mark.parametrize("name, op, kind", generators())
-def test_the_rotation_touches_the_spins_it_should(name: str, op, kind: int) -> None:
+def test_the_rotation_touches_the_spins_it_should(name: str, op: FermionicOperator, kind: int) -> None:
     """Test that each generator is recognised as acting on alpha, beta or both.
 
     Args:
@@ -121,7 +124,7 @@ def test_the_rotation_touches_the_spins_it_should(name: str, op, kind: int) -> N
 
 
 @pytest.mark.parametrize("name, op, kind", generators())
-def test_the_layout_does_not_grow_with_the_ci_space(name: str, op, kind: int) -> None:
+def test_the_layout_does_not_grow_with_the_ci_space(name: str, op: FermionicOperator, kind: int) -> None:
     """Test that a rotation is stored per spin string, not per determinant.
 
     This is the whole point of the string form: doubling the determinant count must not double

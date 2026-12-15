@@ -21,11 +21,13 @@ def to_CBS_measurement(op: str, transpiled: list[QuantumCircuit] | None = None) 
         Y &\rightarrow S^{\dagger}H
         \end{align}
 
+    The gates are in circuit order, i.e., :math:`S^{\dagger}` is applied before :math:`H`.
+
     #. https://learn.microsoft.com/en-us/azure/quantum/concepts-pauli-measurements, 14/11-2025
 
     Args:
         op: Pauli string.
-        transpiled: List of transpiled X and Y gate.
+        transpiled: List of transpiled X and Y gates.
 
     Returns:
         Pauli measurement quantum circuit.
@@ -66,8 +68,8 @@ def get_bitstring_sign(op: str, binary: int) -> int:
         \left<1\left|Z\right|1\right> &= -1\\
         \left<0\left|HXH\right|0\right> &= 1\\
         \left<1\left|HXH\right|1\right> &= -1\\
-        \left<0\left|HSYS^{\dagger}H\right|0\right> &= 1\\
-        \left<1\left|HSYS^{\dagger}H\right|1\right> &= -1
+        \left<0\left|HS^{\dagger}YSH\right|0\right> &= 1\\
+        \left<1\left|HS^{\dagger}YSH\right|1\right> &= -1
         \end{align}
 
     The total expectation value is then evaluated as:
@@ -158,7 +160,7 @@ class MitigationFlags:
         do_M_ansatz0: bool = False,
         do_M_ansatz0_plus: bool = False,
         do_postselection: bool = False,
-    ):
+    ) -> None:
         """Initialize mitigation flags.
 
         Args:
@@ -181,7 +183,7 @@ class MitigationFlags:
 
         print("You selected the following mitigation flags:\n" + self.status_report())
 
-    def _validate_flags(self, flag_dict) -> None:
+    def _validate_flags(self, flag_dict: dict[str, bool]) -> None:
         """Validate the provided flags against the defined flag_order.
 
         Args:
@@ -196,7 +198,7 @@ class MitigationFlags:
             if not isinstance(flag[1], bool):
                 raise TypeError(f"{flag[0]} must be a boolean")
 
-    def update_flags(self, **kwargs) -> None:
+    def update_flags(self, **kwargs: bool) -> None:
         """Update mitigation flags with provided keyword arguments.
 
         Args:
@@ -253,8 +255,12 @@ class MitigationFlags:
             return False
         return True
 
-    def __repr__(self):
-        """Representation of the MitigationFlags object."""
+    def __repr__(self) -> str:
+        """Representation of the MitigationFlags object.
+
+        Returns:
+            String representation of the flags.
+        """
         flags = {f: getattr(self, f) for f in self._flag_order}
         return f"<MitigationFlags int={self.to_int()} bin={bin(self.to_int())} flags={flags}>"
 
@@ -262,7 +268,7 @@ class MitigationFlags:
 class CliqueSaver:
     """Class to handle saving of cliques.
 
-    This class is used to save a clique heads distributions based on the used mitigation scheme.
+    This class is used to save the distributions of clique heads based on the used mitigation scheme.
     """
 
     def __init__(self) -> None:
@@ -290,7 +296,7 @@ class CliqueSaver:
         # check if all are empty
         if mitigation_int == 0 and len(self.data) > 1:
             if not all(len(inner) == 0 for inner in self.data.values()):
-                raise ValueError("Empty data not consistent accross mitigation saver.")
+                raise ValueError("Empty data not consistent across mitigation saver.")
         return True  # empty
 
     def add_distr(self, distr: dict[int, float], mitigation_flags: MitigationFlags | None = None) -> None:
@@ -322,7 +328,6 @@ class CliqueHead:
 
         Args:
             head: Clique head.
-            distr: Sample state distribution.
         """
         self.head = head
         self.distr = CliqueSaver()
@@ -335,7 +340,11 @@ class Clique:
     """
 
     def __init__(self, csfs_option: int = 1) -> None:
-        """Initialize clique class."""
+        """Initialize clique class.
+
+        Args:
+            csfs_option: Option for how the superposition of initial states was handled, see quantum_expectation_value_csfs.
+        """
         self.cliques: list[CliqueHead] = []
         self.csfs_option = csfs_option
 
@@ -395,7 +404,7 @@ class Clique:
                 if do_fit:
                     if head_fit != clique_head.head:
                         raise ValueError(
-                            f"Found matching clique, but head will be mutated. Head; {clique_head.head}, Pauli; {pauli}"
+                            f"Found matching clique, but head will be mutated. Head: {clique_head.head}, Pauli; {pauli}"
                         )
                     groups[clique_head.head] = [*groups.get(clique_head.head, []), pauli]
                     break
@@ -421,7 +430,7 @@ class Clique:
                 if head == clique_head.head:
                     if not clique_head.distr.is_empty(mitigation_flags):
                         raise ValueError(
-                            f"Trying to update head distr that is not None. Head; {clique_head.head}; mitigation; {mitigation_flags}"
+                            f"Trying to update head distr that is not None. Head: {clique_head.head}; mitigation; {mitigation_flags}"
                         )
                     clique_head.distr.add_distr(distr, mitigation_flags)
 
@@ -447,7 +456,7 @@ class Clique:
             if do_fit:
                 if clique_head.head != head_fit:
                     raise ValueError(
-                        f"Found matching clique, but head will be mutated. Head; {clique_head.head}, Pauli; {pauli}"
+                        f"Found matching clique, but head will be mutated. Head: {clique_head.head}, Pauli; {pauli}"
                     )
                 if clique_head.distr.is_empty(mitigation_flags):
                     raise ValueError(
@@ -470,7 +479,7 @@ class Clique:
             if do_fit:
                 if clique_head.head != head_fit:
                     raise ValueError(
-                        f"Found matching clique, but head will be mutated. Head; {clique_head.head}, Pauli; {pauli}"
+                        f"Found matching clique, but head will be mutated. Head: {clique_head.head}, Pauli; {pauli}"
                     )
                 return clique_head.head
         raise ValueError(f"Could not find matching clique for Pauli, {pauli}")
@@ -595,6 +604,11 @@ def fit_in_clique(pauli: str, head: str) -> tuple[bool, str]:
 def correct_distribution(dist: dict[int, float], M: np.ndarray) -> dict[int, float]:
     r"""Corrects a quasi-distribution of bitstrings based on a correlation matrix in statevector notation.
 
+    .. math::
+        \boldsymbol{p}_\text{corrected} = \boldsymbol{M}^{-1}\boldsymbol{p}_\text{measured}
+
+    Only the bitstrings that are already in the distribution are kept.
+
     Args:
         dist: Quasi-distribution.
         M: Correlation matrix (inverse).
@@ -603,12 +617,12 @@ def correct_distribution(dist: dict[int, float], M: np.ndarray) -> dict[int, flo
         Quasi-distribution corrected by correlation matrix.
     """
     C = np.zeros(np.shape(M)[0])
-    # Convert bitstring distribution to columnvector of probabilities
+    # Convert bitstring distribution to column vector of probabilities
     for bitint, prob in dist.items():
         C[bitint] = prob
     # Apply M error mitigation matrix
     C_new = M @ C
-    # Convert columnvector of probabilities to bitstring distribution
+    # Convert column vector of probabilities to bitstring distribution
     for bitint, prob in dist.items():
         dist[bitint] = C_new[bitint]
     return dist
@@ -617,9 +631,14 @@ def correct_distribution(dist: dict[int, float], M: np.ndarray) -> dict[int, flo
 def correct_distribution_with_layout_v2(
     dist: dict[int, float], M: np.ndarray, ref_layout: list[int], new_layout: list[int]
 ) -> dict[int, float]:
-    """Corrects a quasi-distribution of bitstrings based on a correlation matrix in statevector notation.
+    r"""Corrects a quasi-distribution of bitstrings based on a correlation matrix in statevector notation.
 
     Uses layout correction via distribution mapping.
+
+    .. math::
+        \boldsymbol{p}_\text{corrected} = \boldsymbol{P}^T\boldsymbol{M}^{-1}\boldsymbol{P}\boldsymbol{p}_\text{measured}
+
+    With :math:`\boldsymbol{P}` being the permutation from the current layout to the reference layout.
 
     Args:
         dist: Quasi-distribution.
@@ -631,12 +650,12 @@ def correct_distribution_with_layout_v2(
         Quasi-distribution corrected by correlation matrix with corrected layout.
     """
     # Find swaps that map new layout to reference layout
-    # Layout indices need to be inverted due to qiskit saving layout indices q0->qN and distribtions qN->q0.
+    # Layout indices need to be inverted due to qiskit saving layout indices q0->qN and distributions qN->q0.
     swaps = find_swaps(new_layout[::-1], ref_layout[::-1])
     num_qubits = len(ref_layout)
 
     C = np.zeros(np.shape(M)[0])
-    # Convert bitstring distribution to columnvector of probabilities
+    # Convert bitstring distribution to column vector of probabilities
     for bitint, prob in dist.items():
         C[bitint] = prob
     # Forward correction of layout
@@ -647,7 +666,7 @@ def correct_distribution_with_layout_v2(
     # Backward correction of layout
     for swap in swaps[::-1]:
         C_new = C_new[swap_indices(num_qubits, swap)]
-    # Convert columnvector of probabilities to bitstring distribution
+    # Convert column vector of probabilities to bitstring distribution
     for bitint, prob in enumerate(C_new):
         dist[bitint] = prob
     return dist
@@ -656,9 +675,14 @@ def correct_distribution_with_layout_v2(
 def correct_distribution_with_layout(
     dist: dict[int, float], M_in: np.ndarray, ref_layout: list[int], new_layout: list[int]
 ) -> dict[int, float]:
-    """Corrects a quasi-distribution of bitstrings based on a correlation matrix in statevector notation.
+    r"""Corrects a quasi-distribution of bitstrings based on a correlation matrix in statevector notation.
 
     Uses layout correction via M mapping.
+
+    .. math::
+        \boldsymbol{p}_\text{corrected} = \left(\boldsymbol{P}\boldsymbol{M}\boldsymbol{P}^T\right)^{-1}\boldsymbol{p}_\text{measured}
+
+    With :math:`\boldsymbol{P}` being the permutation from the current layout to the reference layout.
 
     Args:
         dist: Quasi-distribution.
@@ -670,7 +694,7 @@ def correct_distribution_with_layout(
         Quasi-distribution corrected by correlation matrix with corrected layout.
     """
     # Find swaps that map new layout to reference layout
-    # Layout indices need to be inverted due to qiskit saving layout indices q0->qN and distribtions qN->q0.
+    # Layout indices need to be inverted due to qiskit saving layout indices q0->qN and distributions qN->q0.
     swaps = find_swaps(new_layout[::-1], ref_layout[::-1])
     num_qubits = len(ref_layout)
 
@@ -683,12 +707,12 @@ def correct_distribution_with_layout(
     M_inv = np.linalg.inv(M)
 
     C = np.zeros(np.shape(M)[0])
-    # Convert bitstring distribution to columnvector of probabilities
+    # Convert bitstring distribution to column vector of probabilities
     for bitint, prob in dist.items():
         C[bitint] = prob
     # Apply M error mitigation matrix
     C_new = M_inv @ C
-    # Convert columnvector of probabilities to bitstring distribution
+    # Convert column vector of probabilities to bitstring distribution
     for bitint, prob in enumerate(C_new):
         dist[bitint] = prob
     return dist
@@ -697,7 +721,7 @@ def correct_distribution_with_layout(
 def find_best_path(coupling_map: CouplingMap, start: int, target: int) -> list[int]:
     """Find the best path between two qubits using the coupling map.
 
-    The best path is found by performing a standard breath first search,
+    The best path is found by performing a standard breadth-first search,
     https://en.wikipedia.org/wiki/Breadth-first_search#Pseudocode
 
     Args:
@@ -791,7 +815,7 @@ def layout_conserving_compose(
     optimization: bool = False,
     M_circuit: bool = False,
 ) -> QuantumCircuit | tuple[QuantumCircuit, QuantumCircuit]:
-    """Composing an un-transpiled state circuit to the front of a transpiled Ansatz circuit.
+    """Compose an un-transpiled state circuit to the front of a transpiled Ansatz circuit.
 
     Args:
         ansatz: Transpiled Ansatz circuit.
@@ -801,7 +825,7 @@ def layout_conserving_compose(
         optimization: Boolean for optimizing composed circuit.
             Note that optimization can lead to changes in Ansatz's gates and CX count.
             This can be problematic together with M_Ansatz0.
-        M_circuit: Depricated?
+        M_circuit: Deprecated?
 
     Returns:
         Composed QuantumCircuit.
@@ -891,7 +915,7 @@ def postselection(
 ) -> dict[int, float]:
     r"""Perform post-selection on distribution in computational basis.
 
-    For the Jordan-Wigner mapper the post-selection ensure that,
+    For the Jordan-Wigner mapper the post-selection ensures that,
 
     .. math::
         \text{sum}\left(\left|\alpha\right>\right) = N_\alpha
@@ -901,7 +925,7 @@ def postselection(
     .. math::
         \text{sum}\left(\left|\beta\right>\right) = N_\beta
 
-    For the Parity mapper it is counted how many times bitstring changes between 0 and 1.
+    For the Parity mapper it is counted how many times the bitstring changes between 0 and 1.
     For the bitstring :math:`\left|01\right>` the counting is done by padding the string before counting.
     I.e.
 
@@ -985,10 +1009,10 @@ def get_determinant_superposition_reference(
         mapper: Fermionic to qubit mapper.
 
     Returns:
-        Quantum circuit for superposition of two determinant.
+        Quantum circuit for superposition of two determinants.
     """
     if not isinstance(mapper, JordanWignerMapper):
-        raise TypeError("Only implemented for JordanWignerMapper. Got: {type(mapper)}")
+        raise TypeError(f"Only implemented for JordanWignerMapper. Got: {type(mapper)}")
     qc = QuantumCircuit(2 * num_orbs)
     for i, occ in enumerate(det1):
         idx = i
@@ -1026,7 +1050,7 @@ def get_determinant_superposition_reference_MAnsatz0(
         Quantum circuit.
     """
     if not isinstance(mapper, JordanWignerMapper):
-        raise TypeError("Only implemented for JordanWignerMapper. Got: {type(mapper)}")
+        raise TypeError(f"Only implemented for JordanWignerMapper. Got: {type(mapper)}")
     qc = QuantumCircuit(2 * num_orbs)
     for i, (occ1, occ2) in enumerate(zip(det1, det2)):
         idx = i
@@ -1056,7 +1080,7 @@ def get_determinant_reference(det: str, num_orbs: int, mapper: FermionicMapper) 
         Quantum circuit for determinant.
     """
     if not isinstance(mapper, JordanWignerMapper):
-        raise TypeError("Only implemented for JordanWignerMapper. Got: {type(mapper)}")
+        raise TypeError(f"Only implemented for JordanWignerMapper. Got: {type(mapper)}")
     qc = QuantumCircuit(2 * num_orbs)
     for i, occ in enumerate(det):
         idx = i

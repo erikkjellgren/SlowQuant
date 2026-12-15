@@ -24,7 +24,7 @@ class SlowQuant:
         Args:
             molecule_file: Filename of file containing molecular coordinates.
             molecular_charge: Total charge of molecule.
-            distance_unit: Distance unit used coordinate file. Angstrom or Bohr (default). Internal representatio is Bohr.
+            distance_unit: Distance unit used in coordinate file. Angstrom or Bohr (default). Internal representation is Bohr.
             basis_set: Name of atom-centered basis set.
         """
         self.molecule = _Molecule(molecule_file, molecular_charge, distance_unit)

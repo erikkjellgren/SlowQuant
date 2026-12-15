@@ -121,7 +121,34 @@ class LinearResponseBaseClass:
         )
 
     def calc_excitation_energies(self) -> None:
-        """Calculate excitation energies."""
+        r"""Calculate excitation energies.
+
+        The generalized eigenvalue problem,
+
+        .. math::
+            \begin{pmatrix}
+            \boldsymbol{A} & \boldsymbol{B}\\
+            \boldsymbol{B} & \boldsymbol{A}
+            \end{pmatrix}
+            \begin{pmatrix}
+            \boldsymbol{Z}_k\\
+            \boldsymbol{Y}_k
+            \end{pmatrix}
+            = \omega_k
+            \begin{pmatrix}
+            \boldsymbol{\Sigma} & \boldsymbol{\Delta}\\
+            -\boldsymbol{\Delta} & -\boldsymbol{\Sigma}
+            \end{pmatrix}
+            \begin{pmatrix}
+            \boldsymbol{Z}_k\\
+            \boldsymbol{Y}_k
+            \end{pmatrix}
+
+        is solved, and only the solutions in the upper half of the spectrum are kept.
+        The response vectors are normalized by :math:`N_k^{-1/2}`, see get_excited_state_norm.
+
+        #. 10.48550/arXiv.2312.13937, Eq. 18, 26, and, 32 (v1)
+        """
         size = len(self.A)
         E2 = np.zeros((size * 2, size * 2))
         E2[:size, :size] = self.A
@@ -177,7 +204,13 @@ class LinearResponseBaseClass:
             )
 
     def get_excited_state_norm(self) -> np.ndarray:
-        """Calculate the norm of excited states.
+        r"""Calculate the norm of excited states.
+
+        .. math::
+            N_k = \sum_{X\in\left\{q,G\right\}}\sum_{IJ}\Sigma_{IJ}^{XX}
+                  \left(Z_{Ik}^{X}Z_{Jk}^{X} - Y_{Ik}^{X}Y_{Jk}^{X}\right)
+
+        #. 10.48550/arXiv.2312.13937, Eq. 32 (v1)
 
         Returns:
             Norm of excited states.
@@ -210,6 +243,8 @@ class LinearResponseBaseClass:
 
         .. math::
             f_n = \frac{2}{3}e_n\left|\left<0\left|\hat{\mu}\right|n\right>\right|^2
+
+        #. 10.48550/arXiv.2312.13937, Eq. 35 (v1)
 
         Returns:
             Oscillator Strength.

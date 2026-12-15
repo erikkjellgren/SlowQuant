@@ -377,4 +377,4 @@ def atom_to_properties(atom_name: str, atom_property: str) -> float:
         return mass[atom_name]
     if atom_property.lower() == "vdw_radii":
         return vdw_radii[name2number[atom_name]]
-    raise ValueError("Request invalid property. Requested property: {atom_property}")
+    raise ValueError(f"Requested invalid property. Requested property: {atom_property}")

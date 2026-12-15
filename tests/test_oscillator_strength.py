@@ -10,9 +10,9 @@ from slowquant.unitary_coupled_cluster.linear_response import (
 from slowquant.unitary_coupled_cluster.ucc_wavefunction import WaveFunctionUCC
 
 
-def test_H2_631g_naive():
-    """Test of oscialltor strength for naive LR with working equations."""
-    # Slowquant Object with parameters and setup
+def test_H2_631g_naive() -> None:
+    """Test of oscillator strength for naive LR with working equations."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """H  0.0   0.0  0.0;
@@ -63,9 +63,9 @@ def test_H2_631g_naive():
     assert np.allclose(osc_strengths, osc_strengths_generic, atol=thresh)
 
 
-def test_LiH_sto3g_naive():
-    """Test LiH Sto-3G naive LR oscialltor strength."""
-    # Slowquant Object with parameters and setup
+def test_LiH_sto3g_naive() -> None:
+    """Test LiH STO-3G naive LR oscillator strength."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0  0.0  0.0;
@@ -130,9 +130,9 @@ def test_LiH_sto3g_naive():
     assert np.allclose(osc_strengths, osc_strengths_generic, atol=thresh)
 
 
-def test_H2_631g_projLR():
-    """Test of oscialltor strength for projected LR with working equations."""
-    # Slowquant Object with parameters and setup
+def test_H2_631g_projLR() -> None:
+    """Test of oscillator strength for projected LR with working equations."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """H  0.0   0.0  0.0;
@@ -178,9 +178,9 @@ def test_H2_631g_projLR():
     assert abs(osc_strengths[5] - 0.0) < thresh
 
 
-def test_LiH_sto3g_proj():
-    """Test LiH Sto-3G projected LR oscialltor strength."""
-    # Slowquant Object with parameters and setup
+def test_LiH_sto3g_proj() -> None:
+    """Test LiH STO-3G projected LR oscillator strength."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0  0.0  0.0;
@@ -238,9 +238,9 @@ def test_LiH_sto3g_proj():
     assert abs(osc_strengths[12] - 0.0039034101562325234) < thresh
 
 
-def test_H2_631g_STLR():
-    """Test of oscialltor strength for projected LR with working equations."""
-    # Slowquant Object with parameters and setup
+def test_H2_631g_STLR() -> None:
+    """Test of oscillator strength for projected LR with working equations."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """H  0.0   0.0  0.0;
@@ -288,9 +288,9 @@ def test_H2_631g_STLR():
     assert abs(osc_strengths[5] - 0.0) < thresh
 
 
-def test_LiH_sto3g_st():
-    """Test LiH Sto-3G projected LR oscialltor strength."""
-    # Slowquant Object with parameters and setup
+def test_LiH_sto3g_st() -> None:
+    """Test LiH STO-3G projected LR oscillator strength."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0  0.0  0.0;
@@ -352,9 +352,9 @@ def test_LiH_sto3g_st():
     assert abs(osc_strengths[12] - 0.0039034084421841943) < thresh
 
 
-def test_H2_631g_allST():
-    """Test of oscialltor strength for projected LR with working equations."""
-    # Slowquant Object with parameters and setup
+def test_H2_631g_allST() -> None:
+    """Test of oscillator strength for projected LR with working equations."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """H  0.0   0.0  0.0;
@@ -398,9 +398,9 @@ def test_H2_631g_allST():
     assert abs(osc_strengths[3] - 0.0) < thresh
 
 
-def test_LiH_sto3g_allST():
-    """Test LiH STO-3G all-statetransfer LR oscialltor strength."""
-    # Slowquant Object with parameters and setup
+def test_LiH_sto3g_allST() -> None:
+    """Test LiH STO-3G all-statetransfer LR oscillator strength."""
+    # SlowQuant object with parameters and setup
     SQobj = sq.SlowQuant()
     SQobj.set_molecule(
         """Li  0.0  0.0  0.0;

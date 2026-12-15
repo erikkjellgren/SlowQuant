@@ -13,7 +13,7 @@ def electron_repulsion_integral_driver(
 ) -> np.ndarray:
     r"""Driver function for calculating electron-repulsion integrals.
 
-    Might use the Cauchy Schwarz inequility to do integral screening:
+    Might use the Cauchy Schwarz inequality to do integral screening:
 
     .. math::
         |g_{abcd}| \geq \sqrt{g_{abab}}\sqrt{{g_{cdcd}}}
@@ -23,7 +23,7 @@ def electron_repulsion_integral_driver(
     Args:
         mol_obj: Molecule object.
         cauchy_schwarz_matrix: Cauchy Schwarz matrix, :math:`\sqrt{g_{ijij}}`.
-        cauchy_schwarz_threshold: Integral threshold using Cauchy Scwartz inequlity.
+        cauchy_schwarz_threshold: Integral threshold using Cauchy Schwarz inequality.
 
     Returns:
         Electron-repulsion integrals.
@@ -300,7 +300,7 @@ def electron_repulsion_integral(
 def get_cauchy_schwarz_matrix(mol_obj: _Molecule) -> np.ndarray:
     r"""Calculate Cauchy Schwarz inequality matrix on shell level.
 
-    Integrals of the form :math:`\sqrt{g_{ijij}}` will be the Cauchy Schwarz marix.
+    Integrals of the form :math:`\sqrt{g_{ijij}}` will be the Cauchy Schwarz matrix.
 
     Args:
         mol_obj: Molecule object.

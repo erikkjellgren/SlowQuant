@@ -63,10 +63,11 @@ def structured_sort(
 ) -> tuple[list[int], int]:
     """Merge two lists into one new sorted list, and count number of phase changes.
 
-    It is assumed that both the lists are already sorted.
+    It is assumed that both lists are already sorted.
 
-    left_list: left side list.
-    right_list: right side list.
+    Args:
+        left_list: Left-side list, sorted descending.
+        right_list: Right-side list, sorted descending.
 
     Returns:
         New merged and sorted list, and number of phase changes.
@@ -113,28 +114,28 @@ def do_product_extended_normal_ordering(
     In the following text by contraction it is meant that,
 
     .. math::
-        \left[\hat{a}^\dagger_p,\hat{a}_q\right] = \delta_{pq}
+        \left\{\hat{a}^\dagger_p,\hat{a}_q\right\} = \delta_{pq}
 
     The contraction term is the extra term that comes when :math:`p=q`.
-    aX, cX denotes the annihilation and creation part of fermistringX.
+    aX, cX denote the annihilation and creation part of fermistringX.
 
     Takes as input two fermistrings that are already assumed to be sorted.
     If a1 has no index overlap with c2, then strings are sorted as follows,
 
-    a) Screen out string that give zero, if there is index overlap in a1 and a2, or, c1 and c2.
+    a) Screen out strings that give zero, if there is index overlap in a1 and a2, or, c1 and c2.
 
-    b) Switch around a1 and c2, as there is no overlapping indices, a contraction cannot occour.
-       The phase multiplier is 1 if a1 or c2 is of even length, and, is -1 if both are of odd lenght.
+    b) Switch around a1 and c2, as there are no overlapping indices, a contraction cannot occur.
+       The phase multiplier is 1 if a1 or c2 is of even length, and, is -1 if both are of odd length.
 
     c) The new fermistring now has the form, ((c1 * c2, a1 * a2)).
        The strings 'c1 * c2' and 'a1 * a2' are now sorted using insertion sort.
 
-    If the annihilation part of fermstring1 has index overlap with the creation part of fermistring2,
+    If the annihilation part of fermistring1 has index overlap with the creation part of fermistring2,
     then strings are sorted as follows,
 
     x) Apply Wick's theorem to generate all possible contractions giving cK and aK, originating from a1 * c2.
 
-    y) Screen out string that give zero, if there is index overlap in a2 and aK, or, c1 and cK.
+    y) Screen out strings that give zero, if there is index overlap in a2 and aK, or, c1 and cK.
 
     z) Create new strings of the form, ((c1 * cK, aK * a2)).
        The strings 'c1 * cK' and 'aK * a2' are now sorted using insertion sort.
@@ -160,7 +161,7 @@ def do_product_extended_normal_ordering(
             return
         phase_changes = 0
         if len(fermistring1[1]) % 2 != 0 and len(fermistring2[0]) % 2 != 0:
-            # Only phase change if both are an odd lenght.
+            # Only phase change if both are an odd length.
             phase_changes += 1
         # Sort the dagger part
         dagger_list, pc = structured_sort(fermistring1[0], fermistring2[0])
@@ -220,13 +221,13 @@ def do_product_extended_normal_ordering_rankreduction(
     Takes as input two fermistrings that are already assumed to be sorted.
     If a1 has no index overlap with c2, then rank reduction cannot happen and the term is skipped
 
-    If the annihilation part of fermstring1 has index overlap with the creation part of fermistring2,
+    If the annihilation part of fermistring1 has index overlap with the creation part of fermistring2,
     then strings are sorted as follows,
 
     x) Apply Wick's theorem to generate all possible contractions giving cK and aK, originating from a1 * c2.
 
     y) Screen out strings that have not been rank reduced.
-       Screen out string that give zero, if there is index overlap in a2 and aK, or, c1 and cK.
+       Screen out strings that give zero, if there is index overlap in a2 and aK, or, c1 and cK.
 
     z) Create new strings of the form, ((c1 * cK, aK * a2)).
        The strings 'c1 * cK' and 'aK * a2' are now sorted using insertion sort.
@@ -387,7 +388,7 @@ def commutator_multiply(A: FermionicOperator, B: FermionicOperator) -> Fermionic
 
     This function exploits that if either :math:`\hat{A}` or :math:`\hat{B}` has an even number of operators,
     then rank reduction will happen.
-    All terms where len(O) = len(A) + len(B) can be screen out early.
+    All terms where len(O) = len(A) + len(B) can be screened out early.
 
     Args:
         A: Fermionic operator.
@@ -471,7 +472,7 @@ class FermionicOperator:
         """Initialize fermionic operator class.
 
         Fermionic operators are defined via an annihilation_operator dictionary where each entry is one of the annihilation operators.
-        Each entry is a tuples (key) of an integer (spin orbital index) and a bool (dagger/not dagger)
+        Each entry is a tuple (key) of an integer (spin orbital index) and a bool (dagger/not dagger)
         which defines the keys and a float (value) that is the factor in front of the annihilation string.
 
         Args:
@@ -521,7 +522,7 @@ class FermionicOperator:
         return FermionicOperator(operators)
 
     def __iadd__(self, fermistring: FermionicOperator) -> FermionicOperator:
-        """Inplace addition of two fermionic operators.
+        """In-place addition of two fermionic operators.
 
         Args:
             fermistring: Fermionic operator.
@@ -560,13 +561,13 @@ class FermionicOperator:
         return FermionicOperator(operators)
 
     def __isub__(self, fermistring: FermionicOperator) -> FermionicOperator:
-        """Inplace subtraction of two fermionic operators.
+        """In-place subtraction of two fermionic operators.
 
         Args:
             fermistring: Fermionic operator.
 
         Returns:
-            Update fermionic operator.
+            Updated fermionic operator.
         """
         # Combine annihilation string entries of two FermionicOperators with relevant sign flip.
         for op_key, fac in fermistring.operators.items():
@@ -614,7 +615,7 @@ class FermionicOperator:
         return FermionicOperator(operators)
 
     def __imul__(self, fermistring: FermionicOperator | float | int) -> FermionicOperator:
-        """Inplace multiplication of two fermionic operators.
+        """In-place multiplication of two fermionic operators.
 
         Args:
             fermistring: Fermionic operator.
@@ -660,10 +661,10 @@ class FermionicOperator:
         operators = {op: fac * number for op, fac in self.operators.items() if abs(fac * number) >= 1e-14}
         return FermionicOperator(operators)
 
-    def __neg__(self):
+    def __neg__(self) -> FermionicOperator:
         """Negate the factors in a fermionic operator.
 
-        Retunrs:
+        Returns:
             New fermionic operator.
         """
         operators = {op: -fac for op, fac in self.operators.items()}
@@ -673,13 +674,13 @@ class FermionicOperator:
     def dagger(self) -> FermionicOperator:
         r"""Complex conjugation of fermionic operator.
 
-        After dagger'ing, the operator blocks need to be reversed.
-        This give a number of phase changes that follows a shifted triangular number sequence,
+        After daggering, the operator blocks need to be reversed.
+        This gives a number of phase changes that follows a shifted triangular number sequence,
 
         .. math::
-            \Gamma = (-1)^{(k(k-1)/2 + l(l-1)/2}
+            \Gamma = (-1)^{k(k-1)/2 + l(l-1)/2}
 
-        with :math:`k` being the number of creation operators and l the number of annihilation operators.
+        with :math:`k` being the number of creation operators and :math:`l` the number of annihilation operators.
 
         Returns:
             New fermionic operator.
@@ -702,19 +703,19 @@ class FermionicOperator:
         """
         op_count = {}
         for op_key in self.operators.keys():
-            op_lenght = len(op_key[0]) + len(op_key[1])
-            if op_lenght not in op_count:
-                op_count[op_lenght] = 1
+            op_length = len(op_key[0]) + len(op_key[1])
+            if op_length not in op_count:
+                op_count[op_length] = 1
             else:
-                op_count[op_lenght] += 1
+                op_count[op_length] += 1
         return op_count
 
     @property
     def operators_readable(self) -> dict[str, float]:
-        """Get the operator in human readable format.
+        """Get the operator in human-readable format.
 
         Returns:
-            Operator in humanreable format.
+            Operator in human-readable format.
         """
         operator = {}
         for (dagger_string, nondagger_string), fac in self.operators.items():
@@ -727,12 +728,12 @@ class FermionicOperator:
         return operator
 
     def get_qiskit_form(self) -> dict[str, float]:
-        """Get fermionic operator on qiskit form.
+        """Get fermionic operator in Qiskit form.
 
         Both use alpha/beta-blocked spin-orbital ordering, so only the key format changes.
 
         Returns:
-            Fermionic operators on qiskit form.
+            Fermionic operators in Qiskit form.
         """
         qiskit_form = {}
         for op_key in self.operators.keys():
@@ -758,10 +759,10 @@ class FermionicOperator:
 
         where the inactive and virtual parts follow simple annihilation operator arguments, leaving just the active part.
 
-        Warning, multiplication of folded operators, might give wrong operators.
+        Warning, multiplication of folded operators might give wrong operators.
         (I have not quite figured out a good programming structure that will not allow multiplication after folding)
 
-        Note, that the indices of the folded operator is remapped, such that idx=0 is the first index in the active space.
+        Note that the indices of the folded operator are remapped, such that idx=0 is the first index in the active space.
 
         Args:
             num_inactive_orbs: Number of spatial inactive orbitals.
@@ -784,7 +785,11 @@ class FermionicOperator:
         return FermionicOperator(operators)
 
     def get_info(self) -> tuple[list[list[int]], list[list[int]], list[float]]:
-        """Return operator excitation in ordered strings with coefficient."""
+        """Return operator excitation in ordered strings with coefficient.
+
+        Returns:
+            Annihilation indices, creation indices, and coefficient of every string.
+        """
         operator = self.operators_readable
         excitations = list(operator.keys())
         coefficients = list(operator.values())

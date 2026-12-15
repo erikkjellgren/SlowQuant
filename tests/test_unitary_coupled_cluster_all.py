@@ -42,7 +42,7 @@ def test_h2_sto3g_uccsd_lr() -> None:
     assert abs(LR.excitation_energies[0] - 1.0157376) < 10**-3
     assert abs(LR.excitation_energies[1] - 1.71950367) < 10**-3
     # ST
-    LR = allstatetransfer.LinearResponse(  # type: ignore [assigment]
+    LR = allstatetransfer.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -166,7 +166,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     assert np.allclose(LR_naive.excitation_energies, solutions, atol=threshold)
 
     # proj:
-    LR_naive = projected.LinearResponse(  # type: ignore [assigment]
+    LR_naive = projected.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -192,7 +192,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     assert np.allclose(LR_naive.excitation_energies, solutions, atol=threshold)
 
     # SC
-    LR_naive = selfconsistent.LinearResponse(  # type: ignore [assigment]
+    LR_naive = selfconsistent.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -218,7 +218,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     assert np.allclose(LR_naive.excitation_energies, solutions, atol=threshold)
 
     # ST
-    LR_naive = statetransfer.LinearResponse(  # type: ignore [assigment]
+    LR_naive = statetransfer.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -277,7 +277,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
     assert np.allclose(LR_naive.Delta, np.zeros_like(LR_naive.Delta), atol=threshold)
 
     # SC
-    LR_naive = selfconsistent.LinearResponse(  # type: ignore [assigment]
+    LR_naive = selfconsistent.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -288,7 +288,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
 
     # projected:
     threshold = 10 ** (-5)
-    LR_naive = projected.LinearResponse(  # type: ignore [assigment]
+    LR_naive = projected.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )
@@ -299,7 +299,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
     assert np.allclose(LR_naive.Delta, np.zeros_like(LR_naive.Delta), atol=threshold)
 
     # ST
-    LR_naive = statetransfer.LinearResponse(  # type: ignore [assigment]
+    LR_naive = statetransfer.LinearResponse(  # type: ignore [assignment]
         WF,
         excitations="SD",
     )

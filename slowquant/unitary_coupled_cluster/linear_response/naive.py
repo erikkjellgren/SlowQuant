@@ -28,7 +28,24 @@ class LinearResponse(LinearResponseBaseClass):
         wave_function: WaveFunctionUCC | WaveFunctionUPS,
         excitations: str,
     ) -> None:
-        """Initialize linear response by calculating the needed matrices.
+        r"""Initialize linear response by calculating the needed matrices.
+
+        The working equations of the matrix elements are given below, where the double commutator of three operators is
+        symmetrized, see double_commutator,
+
+        .. math::
+            \begin{align}
+            A_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\left[\hat{H},\hat{q}_J\right]\right]\right|0\right>\\
+            B_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\left[\hat{H},\hat{q}_J^\dagger\right]\right]\right|0\right>\\
+            \Sigma_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\hat{q}_J\right]\right|0\right>\\
+            A_{IJ}^{Gq} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{q}_J\right]\right|0\right>\\
+            B_{IJ}^{Gq} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{q}_J^\dagger\right]\right|0\right>\\
+            A_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{G}_J\right]\right|0\right>\\
+            B_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\left[\hat{H},\hat{G}_J^\dagger\right]\right]\right|0\right>\\
+            \Sigma_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{G}_J\right]\right|0\right>
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 52-54 (v1)
 
         Args:
             wave_function: Wave function object.
@@ -256,7 +273,19 @@ class LinearResponse(LinearResponseBaseClass):
                 self.Sigma[i + idx_shift, j + idx_shift] = self.Sigma[j + idx_shift, i + idx_shift] = val
 
     def get_transition_dipole(self) -> np.ndarray:
-        """Calculate transition dipole moment.
+        r"""Calculate transition dipole moment.
+
+        The transition dipole moment is the sum of an orbital part and an active-space part,
+
+        .. math::
+            \begin{align}
+            t_{\gamma k} &= t_{\gamma k}^{q} + t_{\gamma k}^{G}\\
+            t_{\gamma k}^{q} &= \left<0\left|\left[\hat{\mu}_\gamma,\hat{O}_k^{q}\right]\right|0\right>\\
+            t_{\gamma k}^{G} &= \left<0\left|\left[\hat{\mu}_\gamma,\hat{O}_k^{G}\right]\right|0\right>\\
+            \hat{O}_k^{X} &= \sum_I\left(Z_{Ik}^{X}\hat{X}_I^\dagger + Y_{Ik}^{X}\hat{X}_I\right),\quad X\in\left\{q,G\right\}
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 77 (v1)
 
         Returns:
             Transition dipole moment.

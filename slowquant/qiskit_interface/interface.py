@@ -147,7 +147,7 @@ class QuantumInterface:
         Args:
             occ_idx: Strongly occupied spatial orbital indices.
             unocc_idx: Weakly occupied spatial orbital indices.
-            occ_spin_idx: Stongly occupied spin orbital indices.
+            occ_spin_idx: Strongly occupied spin orbital indices.
             unocc_spin_idx: Weakly occupied spin orbital indices.
             num_orbs: Number of spatial orbitals.
             num_elec: Number of electrons (alpha, beta).
@@ -170,7 +170,7 @@ class QuantumInterface:
                 self.ansatz.num_qubits
             )  # empty state as custom circuit is passed
         elif ref_det is not None:
-            # The reference determinant is given in the human readable interleaved ordering,
+            # The reference determinant is given in the human-readable interleaved ordering,
             # the qubits follow the blocked one.
             self.state_circuit = get_determinant_reference(
                 det_interleaved_to_blocked(ref_det), self.num_orbs, self.mapper
@@ -242,7 +242,7 @@ class QuantumInterface:
         else:
             raise TypeError(f"Unknown ansatz type: {type(self.ansatz)}")
 
-        # Check that R parameter for gradient is consistent with the paramter names.
+        # Check that R parameter for gradient is consistent with the parameter names.
         if len(self.grad_param_R) == 0:
             for par in self.circuit.parameters:
                 # Default value two
@@ -259,10 +259,10 @@ class QuantumInterface:
                 )
 
         if not hasattr(self, "_parameters"):
-            # Set parameter to HarteeFock
+            # Set parameter to Hartree-Fock
             self._parameters = [0.0] * self.circuit.num_parameters
 
-    def update_mitigation_flags(self, **kwargs) -> None:
+    def update_mitigation_flags(self, **kwargs: bool) -> None:
         """Update mitigation flags.
 
         Args:
@@ -360,7 +360,7 @@ class QuantumInterface:
                 " which is not in allowed options",
                 allowed_pm_options,
             )
-        # check if circuit has been transpiled previosuly
+        # check if circuit has been transpiled previously
         redo_ISA = False
         if not self.ISA:
             self.ISA = True
@@ -550,7 +550,7 @@ class QuantumInterface:
         self._reset_cliques()
         if hasattr(self, "_Minv") and self._Minv is not None:
             self._reset_M()
-        # Get shot number form primitive if none defined
+        # Get shot number from primitive if none defined
         if shots is None:
             if isinstance(self._primitive, BaseSamplerV2):
                 print(
@@ -565,7 +565,7 @@ class QuantumInterface:
         # Check if shot number is allowed
         if self._shots is not None:
             if self._shots > self.max_shots_per_run:
-                print("Number of requested shots exceed the limit of ", self.max_shots_per_run)
+                print("Number of requested shots exceeds the limit of ", self.max_shots_per_run)
                 # Get number of circuits needed to fulfill shot number
                 self._circuit_multipl = math.floor(self._shots / self.max_shots_per_run)
                 print(
@@ -576,7 +576,7 @@ class QuantumInterface:
                 if self._shots % self.max_shots_per_run != 0:
                     self._shots = self._circuit_multipl * self.max_shots_per_run
                     print(
-                        "WARNING: Requested shots must be multiple of max_shots_per_run. Total shots has been adjusted to ",
+                        "WARNING: Requested shots must be a multiple of max_shots_per_run. Total shots have been adjusted to ",
                         self._shots,
                     )
 
@@ -597,7 +597,7 @@ class QuantumInterface:
         """Set max number of shots per run.
 
         Args:
-            max_shots_per_run: Max number of shots pers run.
+            max_shots_per_run: Max number of shots per run.
         """
         self._max_shots_per_run = max_shots_per_run
         # Redo shot check with new max_shots_per_run
@@ -670,7 +670,12 @@ class QuantumInterface:
     def quantum_expectation_value(
         self, op: FermionicOperator, custom_parameters: list[float] | None = None
     ) -> float:
-        """Calculate expectation value of circuit and observables.
+        r"""Calculate expectation value of circuit and observables.
+
+        .. math::
+            E = \sum_i^N c_i\left<0\left|P_i\right|0\right>
+
+        With :math:`c_i` being the :math:`i` th coefficient and :math:`P_i` the :math:`i` th Pauli string of the mapped operator.
 
         Args:
             op: Operator as SlowQuant's FermionicOperator object.
@@ -697,7 +702,7 @@ class QuantumInterface:
                 do_cliques=self._do_cliques,
             )
         raise ValueError(
-            "The Quantum Interface was initiated with an unknown Qiskit primitive, {type(self._primitive)}"
+            f"The Quantum Interface was initiated with an unknown Qiskit primitive, {type(self._primitive)}"
         )
 
     def quantum_expectation_value_csfs(
@@ -756,11 +761,11 @@ class QuantumInterface:
         save_paulis = self._save_paulis
         if not isinstance(self.mapper, JordanWignerMapper):
             raise TypeError(
-                f"Expectation values for custom CSFs only implemented for JordanWignerMapper. Got; {type(self.mapper)}"
+                f"Expectation values for custom CSFs only implemented for JordanWignerMapper. Got: {type(self.mapper)}"
             )
         if not isinstance(self._primitive, (BaseSamplerV1, BaseSamplerV2)):
             raise ValueError(
-                "quantum_expectation_value_csfs got unsupported Qiskit primitive, {type(self._primitive)}"
+                f"quantum_expectation_value_csfs got an unsupported Qiskit primitive, {type(self._primitive)}"
             )
 
         # Option handling
@@ -975,7 +980,7 @@ class QuantumInterface:
         .. math::
             E = \sum_i^N c_i\left<0\left|P_i\right|0\right>
 
-        With :math:`c_i` being the :math:`i` the coefficient and :math:`P_i` the :math:`i` the Pauli string.
+        With :math:`c_i` being the :math:`i` th coefficient and :math:`P_i` the :math:`i` th Pauli string.
 
         Args:
             op: SlowQuant fermionic operator.
@@ -1030,7 +1035,7 @@ class QuantumInterface:
             self.saver[det_int].update_distr(new_heads, distr)
 
         if self.mitigation_flags.is_enabled():
-            # figure out if mitigated result already exist.
+            # figure out if mitigated result already exists.
             # if yes, do nothing and go to value calculation.
             # if not, generate new mitigated data based on raw data.
             # one could maybe also think of doing mitigation and its saving when new_heads is not empty.
@@ -1090,7 +1095,7 @@ class QuantumInterface:
         .. math::
             E = \sum_i^N c_i\left<0\left|P_i\right|0\right>
 
-        With :math:`c_i` being the :math:`i` the coefficient and :math:`P_i` the :math:`i` the Pauli string.
+        With :math:`c_i` being the :math:`i` th coefficient and :math:`P_i` the :math:`i` th Pauli string.
 
         Args:
             op: SlowQuant fermionic operator.
@@ -1167,15 +1172,29 @@ class QuantumInterface:
         do_no_corr: bool = False,
         custom_parameters: list[float] | None = None,
     ) -> float:
-        """Calculate sample variance (std**2) of expectation value of circuit and observables.
+        r"""Calculate sample variance (std**2) of expectation value of circuit and observables.
 
-        This works either by accessing the saver distributions or by claculating each expectation value from scratch.
+        This works either by accessing the saver distributions or by calculating each expectation value from scratch.
         If they are calculated from scratch, no error mitigation can be applied.
+
+        With cliques, and correlation between the Pauli strings, every clique :math:`g` is one random variable,
+
+        .. math::
+            \text{Var}\left(O\right) = \sum_g\left[\sum_b p_g(b)\left(\sum_{l\in g}c_l\left<b\left|P_l\right|b\right>\right)^2
+                - \left(\sum_b p_g(b)\sum_{l\in g}c_l\left<b\left|P_l\right|b\right>\right)^2\right]
+
+        Otherwise, all Pauli strings are independent,
+
+        .. math::
+            \text{Var}\left(O\right) = \sum_l 4c_l^2\left(p_{1,l} - p_{1,l}^2\right)
+
+        With :math:`p_{1,l}` being the probability of measuring one for the :math:`l` th Pauli string.
+        The variance is divided by the number of shots, if this is set.
 
         Args:
             op: SlowQuant fermionic operator.
             do_cliques: boolean if cliques are used. They are accessed via the saver.
-            no_coeffs: boolean if coefficients of each Pauli string are used or all st to 1.
+            no_coeffs: boolean if coefficients of each Pauli string are used or all set to 1.
             do_no_corr: If True, no correlation between Pauli strings in a clique is considered.
             custom_parameters: optional custom circuit parameters.
 
@@ -1269,7 +1288,12 @@ class QuantumInterface:
         run_circuit: QuantumCircuit,
         circuit_M: QuantumCircuit | None = None,
     ) -> None:
-        """Apply M mitigation to the distributions.
+        r"""Apply M mitigation to the distributions.
+
+        .. math::
+            \boldsymbol{p}_\text{corrected} = \boldsymbol{M}^{-1}\boldsymbol{p}_\text{measured}
+
+        With :math:`\boldsymbol{M}` being the read-out correlation matrix, see _make_Minv.
 
         Args:
             distr: List of distributions to be mitigated.
@@ -1279,7 +1303,7 @@ class QuantumInterface:
         if circuit_M is None:
             # Check if read-out matrix already exists.
             if self._Minv is None:
-                # do stantard M
+                # do standard M
                 self._Minv = self._make_Minv(shots=self._M_shots)
             # Check if layout conflict in M and current circuit
             match self._check_layout_conflict(run_circuit):
@@ -1288,7 +1312,7 @@ class QuantumInterface:
                         distr[i] = correct_distribution(dist, self._Minv)
                 case 1:  # no layout, but order conflict
                     if self.mitigation_flags.do_M_ansatz0:
-                        raise ValueError("Detected order conflict. Not possile to do M Ansatz0")
+                        raise ValueError("Detected order conflict. Not possible to do M Ansatz0")
                     print("Detected order conflict. Applying M re-ordering.")
                     for i, dist in enumerate(distr):
                         distr[i] = correct_distribution_with_layout_v2(  # maybe v1 is better.
@@ -1331,7 +1355,7 @@ class QuantumInterface:
         .. math::
             E = \sum_i^N p_i\left<b_i\left|P\right|b_i\right>
 
-        With :math:`p_i` being the :math:`i` th probability and :math:`b_i` being the `i` th bit-string.
+        With :math:`p_i` being the :math:`i` th probability and :math:`b_i` being the :math:`i` th bit-string.
 
         Args:
             paulis: (List of) Pauli strings to measure.
@@ -1462,7 +1486,7 @@ class QuantumInterface:
         .. math::
             E = \sum_i^N p_i\left<b_i\left|P\right|b_i\right>
 
-        With :math:`p_i` being the :math:`i` th probability and :math:`b_i` being the `i` th bit-string.
+        With :math:`p_i` being the :math:`i` th probability and :math:`b_i` being the :math:`i` th bit-string.
 
         Args:
             pauli: Pauli string to measure.
@@ -1508,8 +1532,9 @@ class QuantumInterface:
     ) -> float:
         """Sample the probability of measuring one for a given Pauli string.
 
+        Args:
             pauli: Pauli string.
-            run_paramters: Ansatz parameters.
+            run_parameters: Ansatz parameters.
             custom_circ: Custom circuit to run.
 
         Returns:
@@ -1539,18 +1564,21 @@ class QuantumInterface:
 
         With :math:`P(AB|CD)` meaning the probability of reading :math:`AB` given the circuit is prepared to give :math:`CD`.
 
-        The construct also support the building of the read-out correlation matrix when the ansatz is included:
+        The construct also supports the building of the read-out correlation matrix when the ansatz is included:
 
         .. math::
             \left<00\right| \rightarrow \left<00\right|\boldsymbol{U}^\dagger\left(\boldsymbol{\theta}=\boldsymbol{0}\right)
 
-        This way some of the gate-error can be build into the read-out correlation matrix.
+        This way some of the gate-error can be built into the read-out correlation matrix.
 
         #. https://qiskit.org/textbook/ch-quantum-hardware/measurement-error-mitigation.html
 
         Args:
             shots: Number of shots if they are meant to differ from QI internal shot number.
             custom_ansatz: Specify custom Ansatz to be used.
+
+        Returns:
+            Inverse of the read-out correlation matrix.
         """
         if self.num_qubits > 8:
             raise ValueError("Current implementation does not scale above 8 qubits?")
@@ -1628,7 +1656,11 @@ class QuantumInterface:
         print(f"Loaded Pauli strings from {filename}.")
 
     def _info_string(self) -> str:
-        """Get infos about settings as string."""
+        """Get information about settings as string.
+
+        Returns:
+            Formatted string with the settings.
+        """
         if isinstance(self.ansatz, QuantumCircuit):
             data = f"Your settings are:\n {'Ansatz:':<20} {'custom circuit'}\n {'Number of shots:':<20} {self.shots}\n"
         else:
@@ -1657,5 +1689,5 @@ class QuantumInterface:
         return data
 
     def get_info(self) -> None:
-        """Print infos about settings."""
+        """Print information about settings."""
         print(f"{self._info_string()}")

@@ -10,7 +10,7 @@ import numpy as np
 def bitcount(x: int) -> int:
     """Count number of ones in binary representation of an integer.
 
-    Implementaion of Brian Kernighan algorithm,
+    Implementation of Brian Kernighan algorithm,
     https://graphics.stanford.edu/~seander/bithacks.html#CountBitsSetKernighan
 
     Args:
@@ -27,7 +27,7 @@ def bitcount(x: int) -> int:
 
 
 class CI_Info:
-    r"""Determinant expansion of an active space, and the caches built over it.
+    r"""Determinant expansion of an active space and the caches built over it.
 
     The spin-orbital ordering is alpha/beta-blocked, so a determinant integer splits into an
     alpha string in the high half and a beta string in the low half, see spin_ordering,
@@ -399,9 +399,9 @@ def get_indexing_extended(
     num_active_elec_beta: int,
     order: int,
 ) -> CI_Info:
-    r"""Get indexing between index and determinant, extended to include complete active-space on-top of a full space singles or full space singles and doubles.
+    r"""Get indexing between index and determinant, extended to include complete active space on top of full space singles or full space singles and doubles.
 
-    Needed for full-space operators (e.g. orbital rotations between spaces) that act on the reference before the unitary ansatz is applied (e.g. $Uq\left|CSF\right>$) .
+    Needed for full-space operators (e.g. orbital rotations between spaces) that act on the reference before the unitary ansatz is applied, e.g. :math:`\boldsymbol{U}\hat{q}\left|\text{CSF}\right>`.
     This leads to a change in particle number in the active space and precludes the standard indexing formalism that is based on operator folding into the active space.
     Now the determinant basis spans a larger portion of the Fock space made of the complete active space and singles and doubles in virtual and occupied space.
 
@@ -531,7 +531,7 @@ def get_indexing_extended(
 def generate_singles(
     num_inactive_orbs: int, num_virtual_orbs: int
 ) -> Generator[tuple[list[int], list[int]], None, None]:
-    """Generate single excited determinant in the inactive and virtual space.
+    """Generate singly excited determinants in the inactive and virtual space.
 
     These are generated via single excitation between all three spaces and thus are only particle conserving in the full space.
     It includes single excitations: inactive -> virtual, inactive -> active (no change in virtual), active -> virtual (no change in occ)
@@ -542,7 +542,7 @@ def generate_singles(
         num_virtual_orbs: Number of virtual spatial orbitals.
 
     Returns:
-        Single excited determinants.
+        Singly excited determinants.
     """
     inactive = [1] * num_inactive_orbs
     virtual = [0] * num_virtual_orbs
@@ -566,7 +566,7 @@ def generate_singles(
 def generate_doubles(
     num_inactive_orbs: int, num_virtual_orbs: int
 ) -> Generator[tuple[list[int], list[int]], None, None]:
-    """Generate double excited determinant in the inactive and virtual space.
+    """Generate doubly excited determinants in the inactive and virtual space.
 
     These are generated via double excitation between all three spaces and thus are only particle conserving in the full space.
     It includes double excitations: inactive -> virtual, inactive -> active (no change in virtual), active -> virtual (no change in occ)
@@ -577,7 +577,7 @@ def generate_doubles(
         num_virtual_orbs: Number of virtual spatial orbitals.
 
     Returns:
-        Double excited determinants.
+        Doubly excited determinants.
     """
     inactive = [1] * num_inactive_orbs
     virtual = [0] * num_virtual_orbs

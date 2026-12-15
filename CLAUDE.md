@@ -25,8 +25,10 @@ Running from this directory picks up the local package (cwd wins over `PYTHONPAT
 *other* checkout. For standalone scripts, prefix explicitly:
 
 ```bash
-PYTHONPATH=/home/kjellgren/gitreps/SlowQuant_claude python script.py
+PYTHONPATH=X python script.py
 ```
+
+Where X is the location of the modified SlowQuant version.
 
 ## Invariants — violating these gives wrong numbers, not exceptions
 
@@ -108,3 +110,34 @@ PYTHONPATH=/home/kjellgren/gitreps/SlowQuant_claude python script.py
   `FakeTorino` tests in `test_qiskit_interface.py` depend on the qubit-to-orbital assignment.
 - Keep the name convention and coding style as close as possible to the original, but only when it does not sacrifice performance.
 - When merging into "forwarded_master" always do a squash merge.
+
+## Docstrings
+
+All functions should have docstrings describing what the function does, what the inputs are, and what the outputs are.
+The docstrings should contain the working equations of the implementation, together with specific references to the literature, that specify which specific equations in the literature that are used.
+F.x.,
+
+```
+def reconstructed_f(x_vals: np.ndarray, energy_vals: list[float] | list[np.ndarray], R: int) -> np.ndarray:
+    r"""Reconstructed the function in terms of sin-functions.
+
+    .. math::
+        E(x) = \frac{\sin\left(\frac{2R+1}{2}x\right)}{2R+1}\sum_{\mu=-R}^{R}E(x_\mu)\frac{(-1)^\mu}{\sin\left(\frac{x - x_\mu}{2}\right)}
+
+    For better numerical stability the implemented form is instead:
+
+    .. math::
+        E(x) = \sum_{\mu=-R}^{R}E(x_\mu)\frac{\mathrm{sinc}\left(\frac{2R+1}{2}(x-x_\mu)\right)}{\mathrm{sinc}\left(\frac{1}{2}(x-x_\mu)\right)}
+
+    #. 10.22331/q-2022-03-30-677, Eq. (57)
+    #. https://pennylane.ai/qml/demos/tutorial_general_parshift/, 2024-03-14
+
+    Args:
+        x_vals: List of points to evaluate the function in.
+        energy_vals: Pre-calculated points of original function.
+        R: Parameter to control how many points are needed.
+
+    Returns:
+        Function value in list of points.
+    """
+```

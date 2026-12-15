@@ -30,7 +30,24 @@ class quantumLR(quantumLRBaseClass):
         do_rdm: bool = True,
         do_gradients: bool = True,
     ) -> None:
-        """Run simulation of naive LR matrix elements.
+        r"""Run simulation of naive LR matrix elements.
+
+        The working equations of the matrix elements are given below, where the double commutator of three operators is
+        symmetrized, see double_commutator,
+
+        .. math::
+            \begin{align}
+            A_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\left[\hat{H},\hat{q}_J\right]\right]\right|0\right>\\
+            B_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\left[\hat{H},\hat{q}_J^\dagger\right]\right]\right|0\right>\\
+            \Sigma_{IJ}^{qq} &= \left<0\left|\left[\hat{q}_I^\dagger,\hat{q}_J\right]\right|0\right>\\
+            A_{IJ}^{Gq} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{q}_J\right]\right|0\right>\\
+            B_{IJ}^{Gq} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{q}_J^\dagger\right]\right|0\right>\\
+            A_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{H},\hat{G}_J\right]\right|0\right>\\
+            B_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\left[\hat{H},\hat{G}_J^\dagger\right]\right]\right|0\right>\\
+            \Sigma_{IJ}^{GG} &= \left<0\left|\left[\hat{G}_I^\dagger,\hat{G}_J\right]\right|0\right>
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 52-54 (v1)
 
         Args:
             do_rdm: Use RDMs for QQ part.
@@ -127,11 +144,9 @@ class quantumLR(quantumLRBaseClass):
                             (double_commutator(qI.dagger, self.H_2i_2a, qJ)).get_folded_operator(*self.orbs)
                         )
                         # Make B
-                        self.B[i, j] = self.B[j, i] = -(
-                            self.wf.QI.quantum_expectation_value(
-                                (double_commutator(qI.dagger, self.H_2i_2a, qJ.dagger)).get_folded_operator(
-                                    *self.orbs
-                                )
+                        self.B[i, j] = self.B[j, i] = self.wf.QI.quantum_expectation_value(
+                            (double_commutator(qI.dagger, self.H_2i_2a, qJ.dagger)).get_folded_operator(
+                                *self.orbs
                             )
                         )
                         # Make Sigma
@@ -317,10 +332,15 @@ class quantumLR(quantumLRBaseClass):
         cv: bool = True,
         save: bool = False,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Get standard deviation in matrix elements of LR equation.
+        r"""Get standard deviation in matrix elements of LR equation.
+
+        The standard deviation of an element is the square root of the sum of the variances of the measured terms,
+
+        .. math::
+            \sigma_{IJ} = \sqrt{\sum_t\text{Var}\left(x_t\right)}
 
         Args:
-            no_coeffs:  Boolean to no include coefficients
+            no_coeffs:  Boolean to not include coefficients
             verbose:    Boolean to print more info
             cv:         Boolean to calculate coefficient of variance
             save:       Boolean to save operator-specific standard deviations
@@ -442,7 +462,19 @@ class quantumLR(quantumLRBaseClass):
         return A, B, Sigma
 
     def get_transition_dipole(self) -> np.ndarray:
-        """Calculate transition dipole moment.
+        r"""Calculate transition dipole moment.
+
+        The transition dipole moment is the sum of an orbital part and an active-space part,
+
+        .. math::
+            \begin{align}
+            t_{\gamma k} &= t_{\gamma k}^{q} + t_{\gamma k}^{G}\\
+            t_{\gamma k}^{q} &= \left<0\left|\left[\hat{\mu}_\gamma,\hat{O}_k^{q}\right]\right|0\right>\\
+            t_{\gamma k}^{G} &= \left<0\left|\left[\hat{\mu}_\gamma,\hat{O}_k^{G}\right]\right|0\right>\\
+            \hat{O}_k^{X} &= \sum_I\left(Z_{Ik}^{X}\hat{X}_I^\dagger + Y_{Ik}^{X}\hat{X}_I\right),\quad X\in\left\{q,G\right\}
+            \end{align}
+
+        #. 10.48550/arXiv.2312.13937, Eq. 77 (v1)
 
         Returns:
             Transition dipole moment.

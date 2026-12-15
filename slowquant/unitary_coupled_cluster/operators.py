@@ -421,7 +421,7 @@ def G2_sa(
     .. math::
         {}^\text{SA}\hat{T}_{aibi} = \frac{1}{\sqrt{2}}\hat{E}_{ai}\hat{E}_{bi}
 
-    Case 3 is gien by,
+    Case 3 is given by,
 
     .. math::
         {}^\text{SA}\hat{T}_{aiaj} = \frac{1}{\sqrt{2}}\hat{E}_{ai}\hat{E}_{aj}
@@ -469,7 +469,7 @@ def G2_sa(
             * (Epq(a, i, num_orbs) * Epq(b, j, num_orbs) - Epq(a, j, num_orbs) * Epq(b, i, num_orbs))
         )
     else:
-        raise ValueError("Got unknown case for spin-adapted doubles, {case}")
+        raise ValueError(f"Got unknown case for spin-adapted doubles, {case}")
     if return_anti_hermitian:
         op -= op.dagger
     return op
@@ -512,7 +512,18 @@ def hamiltonian_0i_0a(
     num_active_orbs: int,
     num_virtual_orbs: int,
 ) -> FermionicOperator:
-    """Get energy Hamiltonian operator.
+    r"""Get energy Hamiltonian operator.
+
+    .. math::
+        \begin{align}
+        \hat{H} &= \sum_i h_{ii}\hat{E}_{ii} + \sum_{vw}h_{vw}\hat{E}_{vw}
+            + \frac{1}{2}\sum_{ij}g_{iijj}\hat{e}_{iijj} + \frac{1}{2}\sum_{i\neq j}g_{jiij}\hat{e}_{jiij}\\
+        &\quad + \frac{1}{2}\sum_{ivw}\left(g_{iivw}\hat{e}_{iivw} + g_{vwii}\hat{e}_{vwii}
+            + g_{viiw}\hat{e}_{viiw} + g_{ivwi}\hat{e}_{ivwi}\right)\\
+        &\quad + \frac{1}{2}\sum_{vwxy}g_{vwxy}\hat{e}_{vwxy}
+        \end{align}
+
+    With :math:`i,j` being inactive indices and :math:`v,w,x,y` being active indices.
 
     Args:
         h_mo: One-electron Hamiltonian integrals in MO.
@@ -571,7 +582,13 @@ def hamiltonian_1i_1a(
     num_active_orbs: int,
     num_virtual_orbs: int,
 ) -> FermionicOperator:
-    """Get Hamiltonian operator that works together with an extra inactive and an extra virtual index.
+    r"""Get Hamiltonian operator that works together with an extra inactive and an extra virtual index.
+
+    .. math::
+        \hat{H} = \sum_{pq}h_{pq}\hat{E}_{pq} + \frac{1}{2}\sum_{pqrs}g_{pqrs}\hat{e}_{pqrs}
+
+    The sums are restricted to the terms with at most one virtual index,
+    and at most one inactive index that is not paired with an identical inactive index.
 
     Args:
         h_mo: One-electron Hamiltonian integrals in MO.
@@ -640,7 +657,13 @@ def hamiltonian_2i_2a(
     num_active_orbs: int,
     num_virtual_orbs: int,
 ) -> FermionicOperator:
-    """Get Hamiltonian operator that works together with two extra inactive and two extra virtual index.
+    r"""Get Hamiltonian operator that works together with two extra inactive and two extra virtual indices.
+
+    .. math::
+        \hat{H} = \sum_{pq}h_{pq}\hat{E}_{pq} + \frac{1}{2}\sum_{pqrs}g_{pqrs}\hat{e}_{pqrs}
+
+    The sums are restricted to the terms with at most two virtual indices,
+    and at most two inactive indices that are not paired with an identical inactive index.
 
     Args:
         h_mo: One-electron Hamiltonian integrals in MO.
@@ -722,7 +745,12 @@ def one_elec_op_full_space(ints_mo: np.ndarray, num_orbs: int) -> FermionicOpera
 def one_elec_op_0i_0a(
     ints_mo: np.ndarray, num_inactive_orbs: int, num_active_orbs: int, num_virtual_orbs: int
 ) -> FermionicOperator:
-    """Create one-electron operator that makes no changes in the inactive and virtual orbitals.
+    r"""Create one-electron operator that makes no changes in the inactive and virtual orbitals.
+
+    .. math::
+        \hat{O} = \sum_i h_{ii}\hat{E}_{ii} + \sum_{vw}h_{vw}\hat{E}_{vw}
+
+    With :math:`i` being an inactive index and :math:`v,w` being active indices.
 
     Args:
         ints_mo: One-electron integrals for operator in MO basis.
@@ -750,7 +778,12 @@ def one_elec_op_0i_0a(
 def one_elec_op_1i_1a(
     ints_mo: np.ndarray, num_inactive_orbs: int, num_active_orbs: int, num_virtual_orbs: int
 ) -> FermionicOperator:
-    """Create one-electron operator that makes up to one change in the inactive and virtual orbitals.
+    r"""Create one-electron operator that makes up to one change in the inactive and virtual orbitals.
+
+    .. math::
+        \hat{O} = \sum_{pq}h_{pq}\hat{E}_{pq}
+
+    The sum excludes the terms where both indices are virtual, and where they are two different inactive indices.
 
     Args:
         ints_mo: One-electron integrals for operator in MO basis.

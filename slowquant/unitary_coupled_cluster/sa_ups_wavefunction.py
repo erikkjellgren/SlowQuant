@@ -55,7 +55,12 @@ class WaveFunctionSAUPS:
         include_active_kappa: bool = True,
         resolve_unpaired_idx: str = "both",
     ) -> None:
-        """Initialize for SA-UPS wave function.
+        r"""Initialize SA-UPS wave function.
+
+        .. math::
+            \left|n\right> = \prod_{i=N}^{1}\exp\left(\theta_i\left(\hat{T}_i - \hat{T}_i^\dagger\right)\right)\left|\text{CSF}_n\right>
+
+        #. 10.48550/arXiv.2303.10825, Eq. 13 (v1)
 
         Args:
             active_space: (num_active_elec, num_active_orbs) or ((num_active_elec_alpha, num_active_elec_beta), num_active_orbs),
@@ -82,14 +87,14 @@ class WaveFunctionSAUPS:
             if active_space[0] % 2 == 0:
                 cas = ((active_space[0] // 2, active_space[0] // 2), active_space[1])
             else:
-                # Odd number of electrons mean one electron must be unpaired.
+                # Odd number of electrons means one electron must be unpaired.
                 cas = ((active_space[0] // 2 + 1, active_space[0] // 2), active_space[1])
         else:
             cas = ((active_space[0][0], active_space[0][1]), active_space[1])
         # Init stuff
         self.int_gen = IntegralManager(integral_generator)
         if np.sum(cas[0]) > self.int_gen.num_elec:
-            raise ValueError("More active electrons than total number electrons.")
+            raise ValueError("More active electrons than total number of electrons.")
         if (np.sum(cas[0]) % 2 == 0 and self.int_gen.num_elec % 2 == 1) or (
             np.sum(cas[0]) % 2 == 1 and self.int_gen.num_elec % 2 == 0
         ):
@@ -155,7 +160,7 @@ class WaveFunctionSAUPS:
                     self.active_occ_spin_idx.append(spin_idx)
                     self.active_occ_spin_idx_shifted.append(spin_idx_shifted)
                 elif n_ones == 0:
-                    # Always unoccupied in refence
+                    # Always unoccupied in reference
                     self.active_unocc_spin_idx.append(spin_idx)
                     self.active_unocc_spin_idx_shifted.append(spin_idx_shifted)
                 elif resolve_unpaired_idx == "both":
@@ -191,7 +196,7 @@ class WaveFunctionSAUPS:
                 # Always occupied in reference
                 self.active_occ_idx.append(orb_idx)
             elif n_ones == 0:
-                # Always unoccupied in refence
+                # Always unoccupied in reference
                 self.active_unocc_idx.append(orb_idx)
             elif resolve_unpaired_idx == "both":
                 self.active_occ_idx.append(orb_idx)
@@ -252,7 +257,7 @@ class WaveFunctionSAUPS:
                     raise ValueError(
                         f"Length of determinant, {len(on_vec)}, does not match number of active spin orbitals, {self.num_active_spin_orbs}. For determinant, {on_vec}"
                     )
-                # Determinants are given in the human readable interleaved ordering. Rewriting
+                # Determinants are given in the human-readable interleaved ordering. Rewriting
                 # one in the blocked ordering permutes its creation operators, which carries a
                 # sign. For a single determinant that is a global phase, but these states are
                 # superpositions, so the relative signs are physical.
@@ -263,10 +268,10 @@ class WaveFunctionSAUPS:
             for j, coeff_j in enumerate(self.ci_coeffs):
                 if i == j:
                     if abs(1 - coeff_i @ coeff_j) > 10**-10:
-                        raise ValueError(f"state {i} is not normalized got overlap of {coeff_i @ coeff_j}")
+                        raise ValueError(f"state {i} is not normalized, got overlap of {coeff_i @ coeff_j}")
                 elif abs(coeff_i @ coeff_j) > 10**-10:
                     raise ValueError(
-                        f"state {i} and {j} are not orthogonal got overlap of {coeff_i @ coeff_j}"
+                        f"state {i} and {j} are not orthogonal, got overlap of {coeff_i @ coeff_j}"
                     )
         # Construct UPS Structure
         self.ups_layout = UpsStructure()
@@ -371,7 +376,7 @@ class WaveFunctionSAUPS:
             theta_vals: theta values.
         """
         if len(theta_vals) != len(self._thetas):
-            raise ValueError(f"Expected {len(self._thetas)} theta1 values got {len(theta_vals)}")
+            raise ValueError(f"Expected {len(self._thetas)} theta1 values, got {len(theta_vals)}")
         self._rdm1 = None
         self._rdm2 = None
         self._sa_energy = None
@@ -426,7 +431,14 @@ class WaveFunctionSAUPS:
 
     @property
     def rdm1(self) -> np.ndarray:
-        """Calculate one-electron reduced density matrix in the active space.
+        r"""Calculate one-electron reduced density matrix in the active space.
+
+        The density matrix is averaged over the :math:`N` states,
+
+        .. math::
+            \Gamma^{[1]}_{pq} = \frac{1}{N}\sum_{n}^{N}\left<n\left|\hat{E}_{pq}\right|n\right>
+
+        #. 10.48550/arXiv.2404.16586, Eq. 47 (v1)
 
         Returns:
             One-electron reduced density matrix.
@@ -437,7 +449,14 @@ class WaveFunctionSAUPS:
 
     @property
     def rdm2(self) -> np.ndarray:
-        """Calculate two-electron reduced density matrix in the active space.
+        r"""Calculate two-electron reduced density matrix in the active space.
+
+        The density matrix is averaged over the :math:`N` states,
+
+        .. math::
+            \Gamma^{[2]}_{pqrs} = \frac{1}{N}\sum_{n}^{N}\left<n\left|\hat{E}_{pq}\hat{E}_{rs}\right|n\right> - \delta_{rq}\Gamma^{[1]}_{ps}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 48 (v1)
 
         Returns:
             Two-electron reduced density matrix.
@@ -450,7 +469,7 @@ class WaveFunctionSAUPS:
         r"""Check orthonormality of orbitals.
 
         .. math::
-            \boldsymbol{I} = \boldsymbol{C}_\text{MO}\boldsymbol{S}\boldsymbol{C}_\text{MO}^T
+            \boldsymbol{I} = \boldsymbol{C}_\text{MO}^T\boldsymbol{S}\boldsymbol{C}_\text{MO}
         """
         S_ortho = one_electron_integral_transform(self.c_mo, self.int_gen.overlap)
         one = np.identity(len(S_ortho))
@@ -459,7 +478,10 @@ class WaveFunctionSAUPS:
 
     @property
     def sa_energy(self) -> float:
-        """Get the state-averaged electronic energy.
+        r"""Get the state-averaged electronic energy.
+
+        .. math::
+            E = \frac{1}{N}\sum_{n}^{N}\left<n\left|\hat{H}\right|n\right>
 
         Returns:
             State-averaged electronic energy.
@@ -503,20 +525,20 @@ class WaveFunctionSAUPS:
             theta_optimizer: Optimizer used for theta optimization in 2step optimizer.
             orbital_optimizer: Optimizer used for orbital optimization in 2step optimizer.
             opt_type: Optimization type, can be '1step' or '2step'.
-            is_silent_subiterations: Silence sub iterations in 2step.
+            is_silent_subiterations: Silence subiterations in 2step.
         """
         if len(self.kappa) == 0 and orbital_optimization:
-            print("No kappa parameters turning off orbital optimization.")
+            print("No kappa parameters, turning off orbital optimization.")
             orbital_optimization = False
         if len(self.thetas) == 0 and theta_optimization:
-            print("No thetas parameters turning off theta optimization.")
+            print("No theta parameters, turning off theta optimization.")
             theta_optimization = False
         if opt_type.lower() == "2step" and (not orbital_optimization or not theta_optimization):
             if not orbital_optimization:
-                print("Orbital optimization not requested changing optimizer type to 1step.")
+                print("Orbital optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
             elif not theta_optimization:
-                print("theta optimization not requested changing optimizer type to 1step.")
+                print("theta optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
         print("### Parameters information:")
         if orbital_optimization:
@@ -542,10 +564,16 @@ class WaveFunctionSAUPS:
         orbital_optimizer: str,
         is_silent_subiterations: bool,
     ) -> None:
-        """Run two step optimization of wave function.
+        """Run two-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            theta_optimizer: Optimizer used for theta optimization.
+            orbital_optimizer: Optimizer used for orbital optimization.
+            is_silent_subiterations: Silence subiterations.
         """
         e_old = 1e12
         print("Full optimization")
@@ -646,10 +674,16 @@ class WaveFunctionSAUPS:
         theta_optimization: bool,
         one_step_optimizer: str,
     ) -> None:
-        """Run one step optimization of wave function.
+        """Run one-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            orbital_optimization: Perform orbital optimization.
+            theta_optimization: Perform theta optimization.
+            one_step_optimizer: Optimizer used for the simultaneous optimization of all parameters.
         """
         if one_step_optimizer.lower() == "rotosolve" and orbital_optimization:
             raise ValueError(
@@ -709,7 +743,11 @@ class WaveFunctionSAUPS:
         self._sa_energy = res.fun
 
     def _do_state_ci(self) -> None:
-        r"""Do subspace diagonalisation.
+        r"""Do subspace diagonalization.
+
+        .. math::
+            H_{IJ} = \left<\text{CSF}_I\left|\boldsymbol{U}^\dagger\hat{H}\boldsymbol{U}\right|\text{CSF}_J\right>,\qquad
+            \boldsymbol{H}\boldsymbol{c}_n = E_n\boldsymbol{c}_n
 
         #. 10.1103/PhysRevLett.122.230401, Eq. 2
         """
@@ -833,7 +871,7 @@ class WaveFunctionSAUPS:
         r"""Calculate electronic energy of SA-UPS wave function.
 
         .. math::
-            E = \left<0\left|\hat{H}\right|0\right>
+            E = \frac{1}{N}\sum_{n}^{N}\left<n\left|\hat{H}\right|n\right>
 
         Args:
             parameters: Orbital rotation and ansatz parameters.
@@ -924,8 +962,7 @@ class WaveFunctionSAUPS:
         and only two sets of state vectors are ever held. The overlap is taken without forming
         :math:`\hat{T}_j\left|\psi_{j-1}\right>`, see get_grad_overlap.
 
-        #. 10.48550/arXiv.2303.10825, Eq. 17-21 (appendix - v1)
-        #. 10.48550/arXiv.2303.10825, Eq. 36 and 37 (v1)
+        #. 10.48550/arXiv.2303.10825, Eq. 33-37 (v1)
 
         Args:
             parameters: Ansatz and orbital rotation parameters.
@@ -985,7 +1022,7 @@ class WaveFunctionSAUPS:
                     / len(bra_vec)
                 )
                 # Product rule implications on reference bra and CSF ket
-                # See 10.48550/arXiv.2303.10825, Eq. 20 (appendix - v1)
+                # See 10.48550/arXiv.2303.10825, Eq. 37 (v1)
                 bra_vec = propagate_unitary_SA(
                     bra_vec,
                     i,
@@ -1011,7 +1048,16 @@ class WaveFunctionSAUPS:
         theta_diffs: list[float],
         theta_idx: int,
     ) -> list[float]:
-        """Calculate electronic energy.
+        r"""Calculate electronic energy.
+
+        The energy is evaluated for every shifted value :math:`\theta_{d,\mu}` of the parameter being optimized,
+
+        .. math::
+            E_\mu = \sum_{n}^{N}\left<n\left(\theta_{d,\mu}\right)\left|\hat{H}\right|n\left(\theta_{d,\mu}\right)\right>
+
+        The sum is not divided by the number of states :math:`N`, which does not move the minimum.
+
+        #. 10.22331/q-2021-01-28-391, Algorithm 1
 
         Args:
             parameters: Ansatz parameters.

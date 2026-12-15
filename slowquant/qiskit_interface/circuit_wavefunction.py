@@ -61,7 +61,7 @@ class WaveFunctionCircuit:
                                   'both', include spatial index in both occ and unocc idx list.
                                   'occ', include spatial index only in occ idx list.
                                   'unocc', include spatial index only in unocc idx list.
-            do_pp: Make perfect-pairing reference determinant. Will also reorder the orbitalers to match the determinant.
+            do_pp: Make perfect-pairing reference determinant. Will also reorder the orbitals to match the determinant.
         """
         if len(active_space) != 2:
             raise ValueError(f"cas must have two elements, got {len(active_space)} elements.")
@@ -69,14 +69,14 @@ class WaveFunctionCircuit:
             if active_space[0] % 2 == 0:
                 cas = ((active_space[0] // 2, active_space[0] // 2), active_space[1])
             else:
-                # Odd number of electrons mean one electron must be unpaired.
+                # Odd number of electrons means one electron must be unpaired.
                 cas = ((active_space[0] // 2 + 1, active_space[0] // 2), active_space[1])
         else:
             cas = ((active_space[0][0], active_space[0][1]), active_space[1])
         # Init stuff
         self.int_gen = IntegralManager(integral_generator)
         if np.sum(cas[0]) > self.int_gen.num_elec:
-            raise ValueError("More active electrons than total number electrons.")
+            raise ValueError("More active electrons than total number of electrons.")
         if (np.sum(cas[0]) % 2 == 0 and self.int_gen.num_elec % 2 == 1) or (
             np.sum(cas[0]) % 2 == 1 and self.int_gen.num_elec % 2 == 0
         ):
@@ -138,7 +138,7 @@ class WaveFunctionCircuit:
             if len(pp_det) != self.num_active_spin_orbs or pp_det.count("1") != self.num_active_elec:
                 raise ValueError("Perfect pairing determinant violates orbital or electron numbers")
 
-            # Swap mo coefficients to resembles pp layout
+            # Swap mo coefficients to resemble pp layout
             hf_det = "1" * self.num_active_elec + "0" * (self.num_active_spin_orbs - self.num_active_elec)
             hole = [i for i, (h, p) in enumerate(zip(hf_det, pp_det)) if h == "1" and p == "0"]
             part = [i for i, (h, p) in enumerate(zip(hf_det, pp_det)) if h == "0" and p == "1"]
@@ -165,7 +165,7 @@ class WaveFunctionCircuit:
                     ref_beta += 1
             if ref_alpha != self.num_active_elec_alpha or ref_beta != self.num_active_elec_beta:
                 raise ValueError(
-                    "Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha, self.num_active_elec_beta})."
+                    f"Number of electrons ({ref_alpha}, {ref_beta}) is different from the active space ({self.num_active_elec_alpha}, {self.num_active_elec_beta})."
                 )
         else:
             ref_det = ""
@@ -265,7 +265,7 @@ class WaveFunctionCircuit:
         self.kappa_hf_like_idx = np.array(kappa_hf_like_idx, dtype=int)
         hf_det = "1" * self.num_active_elec + "0" * (self.num_active_spin_orbs - self.num_active_elec)
         if ref_det == hf_det:
-            # If the refernce determinant is just Hartree-Fock,
+            # If the reference determinant is just Hartree-Fock,
             # then reconstruct it inside QI to allow for other mappers than JW.
             self.ref_det = None
         else:
@@ -359,10 +359,10 @@ class WaveFunctionCircuit:
 
     @thetas.setter
     def thetas(self, parameters: list[float]) -> None:
-        """Setter for ansatz paramters.
+        """Setter for ansatz parameters.
 
         Args:
-            parameters: New ansatz paramters.
+            parameters: New ansatz parameters.
         """
         self._rdm1 = None
         self._rdm2 = None
@@ -381,7 +381,7 @@ class WaveFunctionCircuit:
         if verbose:
             print(
                 "Using this function is only recommended for switching from ideal simulator to shot-noise or quantum hardware.\n \
-                Multiple switching back and forth can lead to un-expected outcomes and is an experimental feature.\n"
+                Switching back and forth multiple times can lead to unexpected outcomes and is an experimental feature.\n"
             )
 
         if isinstance(primitive, (BaseEstimatorV1, BaseEstimatorV2)):
@@ -427,7 +427,12 @@ class WaveFunctionCircuit:
 
     @property
     def rdm1(self) -> np.ndarray:
-        """Calculate one-electron reduced density matrix in the active space.
+        r"""Calculate one-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[1]}_{pq} = \left<0\left|\hat{E}_{pq}\right|0\right>
+
+        #. 10.48550/arXiv.2404.16586, Eq. 47 (v1)
 
         Returns:
             One-electron reduced density matrix.
@@ -448,7 +453,12 @@ class WaveFunctionCircuit:
 
     @property
     def rdm2(self) -> np.ndarray:
-        """Calculate two-electron reduced density matrix in the active space.
+        r"""Calculate two-electron reduced density matrix in the active space.
+
+        .. math::
+            \Gamma^{[2]}_{pqrs} = \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\right|0\right> - \delta_{rq}\Gamma^{[1]}_{ps}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 48 (v1)
 
         Returns:
             Two-electron reduced density matrix.
@@ -495,9 +505,18 @@ class WaveFunctionCircuit:
 
     @property
     def rdm3(self) -> np.ndarray:
-        """Calculate three-electron reduced density matrix in the active space.
+        r"""Calculate three-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[3]}_{pqrstu} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\right|0\right>
+                - \delta_{ts}\Gamma^{[2]}_{pqru} - \delta_{rq}\Gamma^{[2]}_{pstu} - \delta_{tq}\Gamma^{[2]}_{purs}\\
+            &\quad - \delta_{ts}\delta_{rq}\Gamma^{[1]}_{pu}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 49 (v1)
 
         Returns:
             Three-electron reduced density matrix.
@@ -558,9 +577,22 @@ class WaveFunctionCircuit:
 
     @property
     def rdm4(self) -> np.ndarray:
-        """Calculate four-electron reduced density matrix in the active space.
+        r"""Calculate four-electron reduced density matrix in the active space.
 
         Currently not utilizing the full symmetry.
+
+        .. math::
+            \begin{align}
+            \Gamma^{[4]}_{pqrstumn} &= \left<0\left|\hat{E}_{pq}\hat{E}_{rs}\hat{E}_{tu}\hat{E}_{mn}\right|0\right>
+                - \delta_{rq}\Gamma^{[3]}_{pstumn} - \delta_{tq}\Gamma^{[3]}_{pursmn} - \delta_{mq}\Gamma^{[3]}_{pnrstu}\\
+            &\quad - \delta_{mu}\Gamma^{[3]}_{pqrstn} - \delta_{ts}\Gamma^{[3]}_{pqrumn} - \delta_{ms}\Gamma^{[3]}_{pqrntu}\\
+            &\quad - \delta_{mu}\delta_{rq}\Gamma^{[2]}_{pstn} - \delta_{mu}\delta_{tq}\Gamma^{[2]}_{pnrs}
+                - \delta_{ts}\delta_{mu}\Gamma^{[2]}_{pqrn} - \delta_{ts}\delta_{rq}\Gamma^{[2]}_{pumn}\\
+            &\quad - \delta_{ts}\delta_{mq}\Gamma^{[2]}_{pnru} - \delta_{ms}\delta_{rq}\Gamma^{[2]}_{pntu}
+                - \delta_{ms}\delta_{tq}\Gamma^{[2]}_{purn} - \delta_{mu}\delta_{ts}\delta_{rq}\Gamma^{[1]}_{pn}
+            \end{align}
+
+        #. 10.48550/arXiv.2404.16586, Eq. 50 (v1)
 
         Returns:
             Four-electron reduced density matrix.
@@ -703,7 +735,7 @@ class WaveFunctionCircuit:
         if rdm_order > 4:
             raise ValueError(f"Precalculation only supported up to order 4 got {rdm_order}")
         if rdm_order < 1:
-            raise ValueError(f"Precalculation need at least an order of 1 got {rdm_order}")
+            raise ValueError(f"Precalculation needs at least an order of 1 got {rdm_order}")
         cumulated_paulis = None
         if rdm_order >= 1:
             self._rdm1 = None
@@ -788,7 +820,7 @@ class WaveFunctionCircuit:
         r"""Check orthonormality of orbitals.
 
         .. math::
-            \boldsymbol{I} = \boldsymbol{C}_\text{MO}\boldsymbol{S}\boldsymbol{C}_\text{MO}^T
+            \boldsymbol{I} = \boldsymbol{C}_\text{MO}^T\boldsymbol{S}\boldsymbol{C}_\text{MO}
         """
         S_ortho = one_electron_integral_transform(self.c_mo, self.int_gen.overlap)
         one = np.identity(len(S_ortho))
@@ -797,7 +829,10 @@ class WaveFunctionCircuit:
 
     @property
     def energy_elec(self) -> float:
-        """Get electronic energy.
+        r"""Get electronic energy.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Returns:
             Electronic energy.
@@ -809,8 +844,11 @@ class WaveFunctionCircuit:
     def _get_hamiltonian(self, qiskit_form: bool = False) -> FermionicOperator | dict[str, float]:
         """Return electronic Hamiltonian as FermionicOperator.
 
+        Args:
+            qiskit_form: Return the operator in the dictionary form used by Qiskit Nature.
+
         Returns:
-            FermionicOperator.
+            Hamiltonian as a FermionicOperator, or as a dictionary if qiskit_form is True.
         """
         H = hamiltonian_0i_0a(
             self.h_mo, self.g_mo, self.num_inactive_orbs, self.num_active_orbs, self.num_virtual_orbs
@@ -822,7 +860,10 @@ class WaveFunctionCircuit:
         return H
 
     def _calc_energy_elec(self) -> float:
-        """Run electronic energy simulation, regardless of self._energy_elec variable.
+        r"""Run electronic energy simulation, regardless of self._energy_elec variable.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Returns:
             Electronic energy.
@@ -858,21 +899,21 @@ class WaveFunctionCircuit:
             theta_optimizer: Optimizer used for theta optimization in 2step optimizer.
             orbital_optimizer: Optimizer used for orbital optimization in 2step optimizer.
             opt_type: Optimization type, can be '1step' or '2step'.
-            is_silent_subiterations: Silence sub iterations in 2step.
+            is_silent_subiterations: Silence subiterations in 2step.
             print_std: Print standard deviation of the electronic Hamiltonian during optimization.
         """
         if len(self.kappa) == 0 and orbital_optimization:
-            print("No kappa parameters turning off orbital optimization.")
+            print("No kappa parameters, turning off orbital optimization.")
             orbital_optimization = False
         if len(self.thetas) == 0 and theta_optimization:
-            print("No thetas parameters turning off theta optimization.")
+            print("No theta parameters, turning off theta optimization.")
             theta_optimization = False
         if opt_type.lower() == "2step" and (not orbital_optimization or not theta_optimization):
             if not orbital_optimization:
-                print("Orbital optimization not requested changing optimizer type to 1step.")
+                print("Orbital optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
             elif not theta_optimization:
-                print("theta optimization not requested changing optimizer type to 1step.")
+                print("theta optimization not requested, changing optimizer type to 1step.")
                 opt_type = "1step"
         if theta_optimization and isinstance(self.QI.ansatz, QuantumCircuit):
             if opt_type.lower() == "1step" and one_step_optimizer.lower() not in ("cobyla", "cobyqa"):
@@ -883,7 +924,7 @@ class WaveFunctionCircuit:
         if orbital_optimization:
             print(f"### Number kappa: {len(self.kappa)}")
         if theta_optimization:
-            print("### Number theta: {len(self.thetas)}")
+            print(f"### Number theta: {len(self.thetas)}")
         if opt_type.lower() == "1step":
             self._run_wf_optimization_1step(
                 tol, maxiter, orbital_optimization, theta_optimization, one_step_optimizer, print_std
@@ -904,10 +945,17 @@ class WaveFunctionCircuit:
         is_silent_subiterations: bool,
         print_std: bool,
     ) -> None:
-        """Run two step optimization of wave function.
+        """Run two-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            theta_optimizer: Optimizer used for theta optimization.
+            orbital_optimizer: Optimizer used for orbital optimization.
+            is_silent_subiterations: Silence subiterations.
+            print_std: Print standard deviation of the electronic Hamiltonian during optimization.
         """
         e_old = 1e12
         print("Full optimization")
@@ -1031,10 +1079,17 @@ class WaveFunctionCircuit:
         one_step_optimizer: str,
         print_std: bool,
     ) -> None:
-        """Run one step optimization of wave function.
+        """Run one-step optimization of wave function.
 
         This function should not be called from the outside.
-        See 'run_wf_optimization' for argument description.
+
+        Args:
+            tol: Tolerance for finishing the optimization.
+            maxiter: Maximum number of iterations.
+            orbital_optimization: Perform orbital optimization.
+            theta_optimization: Perform theta optimization.
+            one_step_optimizer: Optimizer used for the simultaneous optimization of all parameters.
+            print_std: Print standard deviation of the electronic Hamiltonian during optimization.
         """
         if one_step_optimizer.lower() == "rotosolve" and orbital_optimization:
             raise ValueError(
@@ -1104,7 +1159,10 @@ class WaveFunctionCircuit:
     def _calc_energy_optimization(
         self, parameters: list[float], theta_optimization: bool, kappa_optimization: bool
     ) -> float:
-        """Calculate electronic energy.
+        r"""Calculate electronic energy.
+
+        .. math::
+            E = \left<0\left|\hat{H}\right|0\right>
 
         Args:
             parameters: Ansatz and orbital rotation parameters.
@@ -1137,7 +1195,18 @@ class WaveFunctionCircuit:
     def _calc_gradient_optimization(
         self, parameters: list[float], theta_optimization: bool, kappa_optimization: bool
     ) -> np.ndarray:
-        """Calculate electronic gradient.
+        r"""Calculate electronic gradient.
+
+        The orbital part is taken from the density matrices. The ansatz part uses the parameter-shift rule,
+
+        .. math::
+            \frac{\partial E}{\partial\theta_i} = \sum_{\mu=1}^{2R}E\left(\theta_i + x_\mu\right)
+                \frac{\left(-1\right)^{\mu-1}}{4R\sin^2\left(\frac{1}{2}x_\mu\right)},\qquad
+            x_\mu = \frac{2\mu-1}{2R}\pi
+
+        With :math:`R` being the number of different positive differences between the eigenvalues of the generator.
+
+        #. 10.22331/q-2022-03-30-677, Eq. (24)
 
         Args:
             parameters: Ansatz and orbital rotation parameters.
@@ -1190,17 +1259,24 @@ def _get_energy_evals_for_grad(
     idx: int,
     R: int,
 ) -> list[float]:
-    """Get energy evaluations needed for the gradient calculation.
+    r"""Get energy evaluations needed for the gradient calculation.
 
     The gradient formula is defined for x=0.
     The x_shift variable is used to shift the energy function, such that current parameter value is in zero.
+
+    The energy is evaluated in the points,
+
+    .. math::
+        x_\mu = \frac{2\mu-1}{2R}\pi,\qquad \mu = 1,\ldots,2R
+
+    #. 10.22331/q-2022-03-30-677, Eq. (24)
 
     Args:
         operator: Operator which the derivative is with respect to.
         quantum_interface: Quantum interface class object.
         parameters: Parameters.
         idx: Parameter idx.
-        R: Parameter to control we get the needed points.
+        R: Parameter to control how many points are needed.
 
     Returns:
         Energies in a few fixed points.
