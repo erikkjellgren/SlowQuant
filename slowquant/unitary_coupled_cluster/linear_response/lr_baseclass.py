@@ -3,6 +3,7 @@ import scipy
 
 from slowquant.unitary_coupled_cluster.ci_spaces import CI_Info
 from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
+from slowquant.unitary_coupled_cluster.operator_state_algebra import CasRotation
 from slowquant.unitary_coupled_cluster.operators import (
     G3,
     G4,
@@ -28,18 +29,21 @@ from slowquant.unitary_coupled_cluster.util import (
 
 
 class LinearResponseBaseClass:
-    index_info: tuple[CI_Info, list[float], UpsStructure] | tuple[CI_Info, list[float], UccStructure]
+    index_info: tuple[CI_Info, list[float] | None, UpsStructure | UccStructure | CasRotation]
 
     def __init__(
         self,
         wave_function: WaveFunctionUCC | WaveFunctionUPS,
         excitations: str,
+        *,
+        use_cas_rotation: bool = False,
     ) -> None:
         """Initialize linear response by calculating the needed matrices.
 
         Args:
             wave_function: Wave function object.
             excitations: Which excitation orders to include in response.
+            use_cas_rotation: Use the CAS state-preparation unitary for active-space state transfer.
         """
         self.wf = wave_function
         if isinstance(self.wf, WaveFunctionUCC):
@@ -49,11 +53,18 @@ class LinearResponseBaseClass:
                 self.wf.ucc_layout,
             )
         elif isinstance(self.wf, WaveFunctionUPS):
-            self.index_info = (
-                self.wf.ci_info,
-                self.wf.thetas,
-                self.wf.ups_layout,
-            )
+            if use_cas_rotation and self.wf._ansatz == "cas":
+                self.index_info = (
+                    self.wf.ci_info,
+                    None,
+                    CasRotation(self.wf.csf_coeffs, self.wf.ci_coeffs),
+                )
+            else:
+                self.index_info = (
+                    self.wf.ci_info,
+                    self.wf.thetas,
+                    self.wf.ups_layout,
+                )
         else:
             raise ValueError(f"Got incompatible wave function type, {type(self.wf)}")
 

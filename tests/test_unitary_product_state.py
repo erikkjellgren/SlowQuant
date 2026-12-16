@@ -5,9 +5,26 @@ import numpy as np
 import slowquant.SlowQuant as sq
 import slowquant.unitary_coupled_cluster.linear_response.allstatetransfer as allstlr
 import slowquant.unitary_coupled_cluster.linear_response.naive as naivelr
+import slowquant.unitary_coupled_cluster.linear_response.projected_statetransfer as projstlr
+import slowquant.unitary_coupled_cluster.linear_response.statetransfer as stlr
+from slowquant.unitary_coupled_cluster.operator_state_algebra import CasRotation, propagate_state
 from slowquant.unitary_coupled_cluster.sa_ups_wavefunction import WaveFunctionSAUPS
 from slowquant.unitary_coupled_cluster.ucc_wavefunction import WaveFunctionUCC
 from slowquant.unitary_coupled_cluster.ups_wavefunction import WaveFunctionUPS
+
+
+def test_cas_rotation() -> None:
+    """Test the reference map and adjoint for either CI vector sign."""
+    reference = np.array([1.0, 0.0, 0.0])
+    state = np.array([0.3, -0.5, 0.2])
+    for ground_state in (reference, np.array([-0.6, 0.8, 0.0]), np.array([0.0, 1.0, 0.0])):
+        rotation = CasRotation(reference, ground_state)
+        np.testing.assert_allclose(rotation.apply(reference), ground_state, atol=1e-14)
+        rotated = rotation.apply(state)
+        reversed_phase = CasRotation(reference, -ground_state)
+        np.testing.assert_allclose(reversed_phase.apply(state), -rotated, atol=1e-14)
+        np.testing.assert_allclose(np.linalg.norm(rotated), np.linalg.norm(state), atol=1e-14)
+        np.testing.assert_allclose(rotation.apply(rotated, dagger=True), state, atol=1e-14)
 
 
 def test_ups_cas() -> None:
@@ -28,6 +45,14 @@ def test_ups_cas() -> None:
     LR = naivelr.LinearResponse(WF, excitations="SD")
     LR.calc_excitation_energies()
     assert np.allclose(LR.excitation_energies, [0.54127603, 0.59557680], atol=10**-7)
+
+    for lr in (stlr, projstlr):
+        response = lr.LinearResponse(WF, excitations="SD")
+        response.calc_excitation_energies()
+        np.testing.assert_allclose(response.excitation_energies, LR.excitation_energies, atol=1e-10)
+        np.testing.assert_allclose(
+            response.get_oscillator_strength(), LR.get_oscillator_strength(), atol=1e-10
+        )
 
 
 def test_ups_cas_orbital_optimization() -> None:
@@ -68,6 +93,17 @@ def test_ups_cas_orbital_optimization() -> None:
         ],
         atol=10**-6,
     )
+
+    for lr, first_excitation in ((stlr, 0.12957639), (projstlr, 0.12973322)):
+        response = lr.LinearResponse(WF, excitations="SD")
+        response.calc_excitation_energies()
+        np.testing.assert_allclose(
+            propagate_state(["U"], WF.csf_coeffs, *response.index_info), WF.ci_coeffs, atol=1e-14
+        )
+        assert len(response.excitation_energies) == 13
+        assert np.isfinite(response.excitation_energies).all()
+        assert abs(response.excitation_energies[0] - first_excitation) < 1e-6
+        assert np.isfinite(response.get_transition_dipole()).all()
 
 
 def test_ups_naivelr() -> None:
