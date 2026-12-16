@@ -456,12 +456,38 @@ def build_operator_matrix(op: FermionicOperator, ci_info: CI_Info, do_unsafe: bo
     return op_mat
 
 
+class CasRotation:
+    """Orthogonal state-preparation map for a real CAS wave function."""
+
+    def __init__(self, reference: np.ndarray, ground_state: np.ndarray) -> None:
+        """Construct the plane rotation from the normalized reference and CAS vectors."""
+        self._reference = reference.copy()
+        overlap = reference @ ground_state
+        if overlap == 0.0:
+            # Fix the phase even when the reference has zero overlap.
+            overlap = ground_state[np.argmax(np.abs(ground_state))]
+        self._phase = -1.0 if overlap < 0 else 1.0
+        bisector = reference + self._phase * ground_state
+        self._bisector = bisector / np.linalg.norm(bisector)
+
+    def apply(self, state: np.ndarray, dagger: bool = False) -> np.ndarray:
+        """Apply the CAS unitary or its adjoint in the active determinant basis."""
+        # Two Householder reflections give the plane rotation. Reverse their
+        # order for the adjoint. The phase restores the original CI vector sign.
+        first, second = self._reference, self._bisector
+        if dagger:
+            first, second = second, first
+        rotated = state - 2 * (first @ state) * first
+        rotated -= 2 * (second @ rotated) * second
+        return self._phase * rotated
+
+
 def propagate_state(
     operators: list[FermionicOperator | str],
     state: np.ndarray,
     ci_info: CI_Info,
     thetas: Sequence[float] | None = None,
-    wf_struct: UpsStructure | UccStructure | None = None,
+    wf_struct: UpsStructure | UccStructure | CasRotation | None = None,
     do_folding: bool = True,
     do_unsafe: bool = False,
 ) -> np.ndarray:
@@ -480,7 +506,7 @@ def propagate_state(
         ci_info: Information about the CI space.
         thetas: Active-space parameters.
                Ordered as (S, D, T, ...).
-        wf_struct: wave function structure object.
+        wf_struct: Wave function structure or CAS rotation.
         do_folding: Do folding of operator (default: True).
         do_unsafe: Ignore elements that are outside the space defined in ci_info. (default: False)
                 If not ignored, getting elements outside the space will stop the calculation.
@@ -515,7 +541,9 @@ def propagate_state(
             dagger = False
             if op == "Ud":
                 dagger = True
-            if isinstance(wf_struct, UpsStructure):
+            if isinstance(wf_struct, CasRotation):
+                new_state = wf_struct.apply(new_state, dagger=dagger)
+            elif isinstance(wf_struct, UpsStructure):
                 if thetas is None:
                     raise ValueError("theta must be different from None")
                 new_state = construct_ups_state(
@@ -732,7 +760,7 @@ def expectation_value(
     ket: np.ndarray,
     ci_info: CI_Info,
     thetas: Sequence[float] | None = None,
-    wf_struct: UpsStructure | UccStructure | None = None,
+    wf_struct: UpsStructure | UccStructure | CasRotation | None = None,
     do_folding: bool = True,
     do_unsafe: bool = False,
 ) -> float:
@@ -745,7 +773,7 @@ def expectation_value(
         ci_info: Information about the CI space.
         thetas: Active-space parameters.
                Ordered as (S, D, T, ...).
-        wf_struct: Wave function structure object.
+        wf_struct: Wave function structure or CAS rotation.
         do_folding: Do folding of operator (default: True).
         do_unsafe: Ignore elements that are outside the space defined in ci_info. (default: False)
                 If not ignored, getting elements outside the space will stop the calculation.

@@ -33,7 +33,7 @@ class LinearResponse(LinearResponseBaseClass):
             wave_function: Wave function object.
             excitations: Which excitation orders to include in response.
         """
-        super().__init__(wave_function, excitations)
+        super().__init__(wave_function, excitations, use_cas_rotation=True)
 
         idx_shift = len(self.q_ops)
         print("Gs", len(self.G_ops))
