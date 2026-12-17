@@ -43,7 +43,7 @@ class LinearResponse(LinearResponseBaseClass):
             excitations: Which excitation orders to include in response.
             case: Case identifier. 1: exp(Q)exp(R), 2: exp(Q+R). Default is 1.
         """
-        super().__init__(wave_function, excitations, case)
+        super().__init__(wave_function, excitations, case=case)
 
         print("Gs", len(self.G_ops))
         print("qs", len(self.q_ops))
