@@ -141,7 +141,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     threshold = 10 ** (-5)
 
     # naive
-    LR_naive = naive.LinearResponse(WF, excitations="SD")
+    LR_naive = naive.LinearResponse(WF, excitations="SD", case=2)
     LR_naive.calc_excitation_energies()
 
     solutions = np.array(
@@ -167,6 +167,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     LR_naive = projected.LinearResponse(  # type: ignore [assigment]
         WF,
         excitations="SD",
+        case=2,
     )
     LR_naive.calc_excitation_energies()
 
@@ -219,6 +220,7 @@ def test_LiH_naiveq_methods_energies() -> None:
     LR_naive = statetransfer.LinearResponse(  # type: ignore [assigment]
         WF,
         excitations="SD",
+        case=2,
     )
     LR_naive.calc_excitation_energies()
 
@@ -267,6 +269,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
     LR_naive = naive.LinearResponse(
         WF,
         excitations="SD",
+        case=2,
     )
 
     assert np.allclose(LR_naive.A, LR_naive.A.T, atol=threshold)
@@ -288,6 +291,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
     LR_naive = projected.LinearResponse(  # type: ignore [assigment]
         WF,
         excitations="SD",
+        case=2,
     )
 
     threshold = 10 ** (-5)
@@ -299,6 +303,7 @@ def test_LiH_naiveq_methods_matrices() -> None:
     LR_naive = statetransfer.LinearResponse(  # type: ignore [assigment]
         WF,
         excitations="SD",
+        case=2,
     )
 
     assert np.allclose(LR_naive.A, LR_naive.A.T, atol=threshold)
@@ -330,6 +335,7 @@ def test_LiH_allproj_energies() -> None:
     LR_naive = allprojected.LinearResponse(
         WF,
         excitations="SD",
+        case=2,
     )
     LR_naive.calc_excitation_energies()
 

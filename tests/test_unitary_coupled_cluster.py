@@ -298,7 +298,7 @@ def test_h4_sto3g_uccsd_lr_naive() -> None:
         "SD",
     )
     WF.run_wf_optimization_1step("BFGS", False)
-    LR = naivelr.LinearResponse(WF, excitations="SD")
+    LR = naivelr.LinearResponse(WF, excitations="SD", case=2)
     LR.calc_excitation_energies()
     assert abs(LR.excitation_energies[0] - 0.162961) < 10**-5
     assert abs(LR.excitation_energies[1] - 0.418771) < 10**-5
@@ -402,7 +402,7 @@ def test_be_sto3g_uccsd_lr_naive() -> None:
     assert abs(osc_strengths[7] - 0.137059) < 10**-3
     assert abs(osc_strengths[8] - 0.127297) < 10**-3
     assert abs(osc_strengths[9] - 0.0) < 10**-3
-    LR = naivelr.LinearResponse(WF, excitations="SD")
+    LR = naivelr.LinearResponse(WF, excitations="SD", case=2)
     LR.calc_excitation_energies()
     assert abs(LR.excitation_energies[0] - 0.000001) < 10**-5
     assert abs(LR.excitation_energies[1] - 0.000001) < 10**-5
@@ -477,7 +477,7 @@ def test_lih_sto3g_uccsd_lr_naive() -> None:
     assert abs(osc_strengths[10] - 0.128862) < 10**-3
     assert abs(osc_strengths[11] - 0.046007) < 10**-3
     assert abs(osc_strengths[12] - 0.003904) < 10**-3
-    LR = naivelr.LinearResponse(WF, excitations="SD")
+    LR = naivelr.LinearResponse(WF, excitations="SD", case=2)
     LR.calc_excitation_energies()
     assert abs(LR.excitation_energies[0] - 0.129476) < 10**-4
     assert abs(LR.excitation_energies[1] - 0.178749) < 10**-4
@@ -526,7 +526,7 @@ def test_LiH_sto3g_uccsd_lr() -> None:
         "SD",
     )
     WF.run_wf_optimization_1step("BFGS", True)
-    LR = naivelr.LinearResponse(WF, excitations="SD")
+    LR = naivelr.LinearResponse(WF, excitations="SD", case=2)
     LR.calc_excitation_energies()
     assert abs(LR.excitation_energies[0] - 0.129476) < 10**-4
     assert abs(LR.excitation_energies[1] - 0.178749) < 10**-4
