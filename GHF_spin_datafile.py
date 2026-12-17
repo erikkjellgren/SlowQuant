@@ -22,7 +22,7 @@ from slowquant.unitary_coupled_cluster.fermionic_operator import (
     FermionicOperator, 
 )
 
-from slowquant.molecularintegrals.integralfunctions import DHF_one_electron_transform, DHF_two_electron_transform
+#from slowquant.molecularintegrals.integralfunctions import DHF_one_electron_transform, DHF_two_electron_transform
 
 # qWF imports:
 #from qiskit_aer.primitives import SamplerV2, QiskitRuntimeService
@@ -54,8 +54,10 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     active_k = True
     nl = 1
 
+    B = np.array([.2, .5, .3]) ; B = (B * (2.3505 * 1e5) / np.linalg.norm(B).tolist()).tolist() ; orig = (0, 0, 0)
 
-    data = np.load("data_H7_UCCSD_03.npz")
+
+    data = np.load("data_mf_H3_def2svp_216_UCCSD_04.npz")
 
     c_mo, thetas_real, thetas_imag = data["c_mo"], data["thetas_real"], data["thetas_imag"]
 
@@ -66,6 +68,8 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
         method,
         ansatz_options = {"n_layers": nl, "is_spin_conserving" : spin_consv},
         include_active_kappa=active_k,
+        B = B,
+        orig = orig
     )
 
     WF.set_thetas(thetas_real, thetas_imag)
@@ -176,4 +180,4 @@ def h8():
         geometry=geometry, basis=basis, active_space=active_space, charge=charge, spin=spin, unit="angstrom"
     )
 
-h7()
+h3()
