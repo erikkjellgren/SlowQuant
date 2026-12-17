@@ -28,6 +28,7 @@ from slowquant.qiskit_interface.util import (
     MitigationFlags,
     correct_distribution,
     correct_distribution_with_layout_v2,
+    f2q,
     get_bitstring_sign,
     labels_to_masks,
     pauli_values_from_distr,
@@ -178,6 +179,12 @@ class QuantumInterface:
             for p in range(0, 2 * num_orbs):
                 if p % 2 == 0:
                     self.state_circuit.x(p)
+        elif self.ansatz == "gtups" and self.ansatz_options.get("do_pp", False):
+            if not isinstance(self.mapper, JordanWignerMapper):
+                raise ValueError(f"pp-gtUPS only implemented for JW mapper, got: {type(self.mapper)}")
+            self.state_circuit = QuantumCircuit(num_spin_orbs)
+            for i in self.occ_spin_idx:
+                self.state_circuit.x(f2q(i, num_orbs))
         # Relevant ??? Annika
         else:
             self.state_circuit = HartreeFock(num_orbs, num_elec, self.mapper)

@@ -707,6 +707,14 @@ class UpsStructure:
         self.grad_param_R: dict[str, int] = {}
         self.param_names: list[str] = []
 
+    def _add(self, typ: str, idx: tuple[int, ...], R: int) -> None:
+        name = f"p{self.n_params:09d}"
+        self.excitation_operator_type.append(typ)
+        self.excitation_indices.append(idx)
+        self.grad_param_R[name] = R
+        self.param_names.append(name)
+        self.n_params += 1
+
     def create_tiled(self, num_active_orbs: int, ansatz_options: dict[str, Any]) -> None:
         """Create tUPS ansatz.
 
@@ -715,91 +723,73 @@ class UpsStructure:
 
         Ansatz Options:
             * n_layers [int]: Number of layers.
+            * do_tups [bool]: Do tUPS tiling (spin-adapted singles).
             * do_qnp [bool]: Do QNP tiling. (default: False)
+            * do_gtups [bool]: Generalized tUPS: spin-orbital (spinor) singles within each orbital pair.
+            * do_gqnp [bool]: Generalized QNP.
+            * is_spin_conserving [bool]: gtUPS/gQNP without the cross singles 2p->2p+3, 2p+1->2p+2. (default: False)
             * skip_last_singles [bool]: Skip last layer of singles operators. (default: False)
+            * do_pp [bool]: Perfect-pairing reference (handled by the wave function).
 
         Args:
-            num_active_orbs: Number of spatial active orbitals.
+            num_active_orbs: Number of spatial active orbitals (Kramers pairs for spinors).
             ansatz_options: Ansatz options.
 
         Returns:
             tUPS ansatz.
         """
-        # Options
-        valid_options = ("n_layers", "do_qnp", "skip_last_singles", "do_tups")
+        valid_options = (
+            "n_layers",
+            "do_qnp",
+            "skip_last_singles",
+            "do_tups",
+            "do_gtups",
+            "do_gqnp",
+            "is_spin_conserving",
+            "do_pp",
+        )
         for option in ansatz_options:
             if option not in valid_options:
                 raise ValueError(f"Got unknown option for tUPS, {option}. Valid options are: {valid_options}")
         if "n_layers" not in ansatz_options.keys():
             raise ValueError("tUPS require the option 'n_layers'")
         n_layers = ansatz_options["n_layers"]
-        do_tups = False
-        do_qnp = False
-        if "do_tups" in ansatz_options.keys():
-            do_tups = ansatz_options["do_tups"]
-        if "do_qnp" in ansatz_options.keys():
-            do_qnp = ansatz_options["do_qnp"]
-        if sum((do_tups, do_qnp)) == 0:
+        kinds = [ansatz_options.get(k, False) for k in ("do_tups", "do_qnp", "do_gtups", "do_gqnp")]
+        if sum(kinds) == 0:
             raise ValueError("No tiled ansatz specified.")
-        elif sum((do_tups, do_qnp)) > 1:
+        elif sum(kinds) > 1:
             raise ValueError("More than one tiled ansatz specfied.")
-        if "skip_last_singles" in ansatz_options.keys():
-            skip_last_singles = ansatz_options["skip_last_singles"]
-        else:
-            skip_last_singles = False
-        # Layer loop
+        do_tups, do_qnp, do_gtups, do_gqnp = kinds
+        skip_last_singles = ansatz_options.get("skip_last_singles", False)
+        spin_conserving = ansatz_options.get("is_spin_conserving", False)
+        first_single = do_tups or do_gtups
+
+        def singles(p: int) -> None:
+            if do_tups or do_qnp:
+                self._add("sa_single", (p, p + 1), 4)
+                return
+            self._add("single", (2 * p, 2 * p + 2), 2)
+            self._add("single", (2 * p + 1, 2 * p + 3), 2)
+            if not spin_conserving:
+                self._add("single", (2 * p, 2 * p + 3), 2)
+                self._add("single", (2 * p + 1, 2 * p + 2), 2)
+
         for n in range(n_layers):
             for p in range(0, num_active_orbs - 1, 2):  # first column of brick-wall
-                # QNP does not have this single
-                if do_tups:
-                    # First single
-                    self.excitation_operator_type.append("sa_single")
-                    self.excitation_indices.append((p, p + 1))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 4
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
-                # Double
-                self.excitation_operator_type.append("double")
-                self.excitation_indices.append((2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3))
-                self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                self.param_names.append(f"p{self.n_params:09d}")
-                self.n_params += 1
-                # Second single
+                if first_single:  # QNP does not have this single
+                    singles(p)
+                self._add("double", (2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3), 2)
                 if n + 1 == n_layers and skip_last_singles and num_active_orbs == 2:
-                    # Special case for two orbital.
-                    # Here the layer is only one block, thus,
-                    # the last single excitation is earlier than expected.
+                    # Two orbitals: the layer is one block, so the last single comes earlier.
                     continue
-                if do_tups or do_qnp:
-                    self.excitation_operator_type.append("sa_single")
-                    self.excitation_indices.append((p, p + 1))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 4
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                singles(p)
             for p in range(1, num_active_orbs - 1, 2):  # second column of brick-wall
-                # QNP does not have this single
-                if do_tups:
-                    # First single
-                    self.excitation_operator_type.append("sa_single")
-                    self.excitation_indices.append((p, p + 1))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 4
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
-                # Double
-                self.excitation_operator_type.append("double")
-                self.excitation_indices.append((2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3))
-                self.grad_param_R[f"p{self.n_params:09d}"] = 2
-                self.param_names.append(f"p{self.n_params:09d}")
-                self.n_params += 1
-                # Second single
+                if first_single:
+                    singles(p)
+                self._add("double", (2 * p, 2 * p + 1, 2 * p + 2, 2 * p + 3), 2)
                 if n + 1 == n_layers and skip_last_singles:
                     continue
-                if do_tups or do_qnp:
-                    self.excitation_operator_type.append("sa_single")
-                    self.excitation_indices.append((p, p + 1))
-                    self.grad_param_R[f"p{self.n_params:09d}"] = 4
-                    self.param_names.append(f"p{self.n_params:09d}")
-                    self.n_params += 1
+                singles(p)
 
     def create_fUCC(
         self,

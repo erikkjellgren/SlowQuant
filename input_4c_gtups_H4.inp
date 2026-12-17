@@ -1,0 +1,26 @@
+# 4c (Dirac-Coulomb) oo-gtUPS test: linear H4, R(H-H) = 1.2 Angstrom, dyall-v2z, CAS((2,2),8) = 4 Kramers pairs.
+# Run:  python run_4c_calculation.py input_4c_gtups_H4.inp
+# Keys not given here keep the defaults in run_4c_calculation.py.
+# For the quantum-circuit (hardware-compatible) version set "mode": "circuit".
+{
+    "atom": "H 0 0 0; H 0 0 1.2; H 0 0 2.4; H 0 0 3.6",
+    "unit": "angstrom",
+    "basis": "dyall-v2z",
+    "charge": 0,
+    "spin": 0,
+    "cas": ((2, 2), 8),
+    "ansatz": "gtups",
+    "ansatz_options": {"n_layers": 2, "do_pp": True, "is_spin_conserving": False},
+    "include_active_kappa": True,
+    "initial_theta_amplitude": 0.05,
+    "seed": 42,
+    "backend": "cholesky",
+    "oo_method": "2step",
+    "oo_tol": 1e-6,
+    "oo_maxiter": 200,
+    "lr_n_roots": 6,
+    "pyscf_td": "TDA",
+    "shieldings": True,
+    "sscc": True,
+    "output_npz": "wf_4c_gtups_H4.npz",
+}

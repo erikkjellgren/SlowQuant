@@ -50,12 +50,17 @@ class GeneralizedWaveFunctionCircuitDHF(GeneralizedWaveFunctionUPS):
         if direct is not None:
             self._direct = direct
         self.QI = quantum_interface
+        if self.QI.ansatz == "gtups":
+            self._check_kramers_tiling(self.QI.ansatz)
+            if self.QI.ansatz_options.get("do_pp", False):
+                self._perfect_pairing()
         self.QI.construct_circuit(
             self.active_occ_spin_idx_shifted,
             self.active_unocc_spin_idx_shifted,
             self.num_active_spin_orbs,
             (self.num_active_elec_alpha, self.num_active_elec_beta),
         )
+        self.ansatz_name = f"{self.QI.ansatz} (circuit) {self.QI.ansatz_options}"
         Rr, Rp = self.QI.grad_param_R_r, self.QI.grad_param_R_phi
         self.R = np.array([Rr[n] if n in Rr else Rp[n] for n in self.QI.param_names], dtype=int)
         self.pmap = FermionPauliMap(self.QI, self.num_active_spin_orbs)

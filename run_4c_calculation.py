@@ -1,5 +1,7 @@
+import ast
 import json
 import resource
+import sys
 import time
 from contextlib import contextmanager
 
@@ -34,8 +36,8 @@ settings = {
     "lr_n_roots": 10,
     "mode": "classical",
     "cas": ((1, 1), 4),
-    "ansatz": "fUCCSD",
-    "ansatz_options": {"n_layers": 1, "is_spin_conserving": False},
+    "ansatz": "fUCCSD",  # "fUCCSD", "fUCCD", "gtups" (generalized tUPS), "gqnp"
+    "ansatz_options": {"n_layers": 1, "is_spin_conserving": False},  # gtups: n_layers, is_spin_conserving, do_pp, skip_last_singles
     "include_active_kappa": True,
     "restart_npz": None,
     "initial_theta_amplitude": 0.0,
@@ -71,6 +73,10 @@ settings = {
     "lr_two_level": 0,  # > 0: LR preconditioner with exact blocks for the active space and this many lowest-gap orbital rotations
     "output_npz": "wf_4c.npz",
 }
+
+if len(sys.argv) > 1:
+    with open(sys.argv[1]) as f:
+        settings.update(ast.literal_eval(f.read()))
 
 timings = {}
 

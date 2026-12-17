@@ -461,6 +461,10 @@ class GeneralizedWaveFunctionUPS:
         hf_det = int(hf_string, 2)
         self.csf_coeffs[self.ci_info.det2idx[hf_det]] = 1
         self.ci_coeffs = np.copy(self.csf_coeffs)
+        if ansatz.lower() in ("gtups", "gqnp"):
+            self._check_kramers_tiling(ansatz)
+            if self.ansatz_options.get("do_pp", False):
+                self._perfect_pairing()
         # Construct UPS Structure
         self.ups_layout = UpsStructure()
         # Do the ansatz setup
@@ -498,16 +502,52 @@ class GeneralizedWaveFunctionUPS:
                 self.num_active_spin_orbs // 2,
                 self.ansatz_options,
             )
+        elif ansatz.lower() in ("gtups", "gqnp"):
+            self.ansatz_options[f"do_{ansatz.lower()}"] = True
+            self.ups_layout.create_tiled(self.num_active_spin_orbs // 2, self.ansatz_options)
         elif ansatz.lower() == "adapt":
             None
         else:
             raise ValueError(f"Got unknown ansatz, {ansatz}")
+        self.ansatz_name = f"{ansatz} {self.ansatz_options}"
         if self.ups_layout.n_params == 0:
             self._thetas_real = []
             self._thetas_imag = []
         else:
             self._thetas_real = np.zeros(self.ups_layout.n_params, dtype=float).tolist()
             self._thetas_imag = np.zeros(self.ups_layout.n_params, dtype=float).tolist()
+
+    def _check_kramers_tiling(self, ansatz: str) -> None:
+        if self.num_inactive_spin_orbs % 2 or self.num_active_spin_orbs % 2:
+            raise ValueError(
+                f"{ansatz} needs whole Kramers pairs in the active space, got {self.num_inactive_spin_orbs} inactive and {self.num_active_spin_orbs} active spinors."
+            )
+
+    def _perfect_pairing(self) -> str:
+        """Reorder active Kramers pairs so the reference is the perfect-pairing determinant (occupied pair, empty pair, ...)."""
+        n, ne, k, pp = self.num_active_spin_orbs, self.num_active_elec, 0, ""
+        hf = format(self.ci_info.idx2det[int(np.argmax(np.abs(self.csf_coeffs)))], f"0{n}b")
+        while k < n:
+            if ne >= 2 and n - k >= 4 and ne <= n - k - 2:
+                pp, ne, k = pp + "1100", ne - 2, k + 4
+            else:
+                pp, ne, k = pp + ("1" if ne > 0 else "0"), max(ne - 1, 0), k + 1
+        occ_hf = [hf[2 * i : 2 * i + 2] != "00" for i in range(n // 2)]
+        occ_pp = [pp[2 * i : 2 * i + 2] != "00" for i in range(n // 2)]
+        hole = [i for i in range(n // 2) if occ_hf[i] and not occ_pp[i]]
+        part = [i for i in range(n // 2) if occ_pp[i] and not occ_hf[i]]
+        a0 = self.active_spin_idx[0]
+        cols = lambda pairs: [a0 + 2 * i + s for i in pairs for s in (0, 1)]
+        self._c_mo[:, cols(hole) + cols(part)] = self._c_mo[:, cols(part) + cols(hole)]
+        self.active_occ_spin_idx = [a0 + i for i, x in enumerate(pp) if x == "1"]
+        self.active_unocc_spin_idx = [a0 + i for i, x in enumerate(pp) if x == "0"]
+        self.active_occ_spin_idx_shifted = [i - a0 for i in self.active_occ_spin_idx]
+        self.active_unocc_spin_idx_shifted = [i - a0 for i in self.active_unocc_spin_idx]
+        self.csf_coeffs[:] = 0
+        self.csf_coeffs[self.ci_info.det2idx[int(pp, 2)]] = 1
+        self.ci_coeffs = np.copy(self.csf_coeffs)
+        print(f"Perfect-pairing reference: {pp}")
+        return pp
 
     @property
     def kappa_real(self) -> list[float]:
@@ -1481,6 +1521,7 @@ class GeneralizedWaveFunctionUPS:
             ("Integral backend", self._direct.describe()),
             ("Active space", f"({self.num_active_elec_alpha}, {self.num_active_elec_beta}) electrons in {self.num_active_spin_orbs} spin orbitals"),
             ("Inactive / virtual / positronic", f"{self.num_inactive_spin_orbs} / {self.num_virtual_spin_orbs} / {self.num_spin_orbs_NES} spin orbitals"),
+            ("Ansatz", self.ansatz_name),
             ("Determinants / thetas", f"{self.num_det} / {len(self.thetas)}"),
             ("Orbital rotations e-e / e-p", f"{nee} / {len(self.kappa_spin_idx_ep)} (complex)"),
         ):

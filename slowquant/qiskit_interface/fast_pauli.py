@@ -14,7 +14,7 @@ from qiskit_nature.second_q.mappers import JordanWignerMapper
 from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing_generalized
 from slowquant.unitary_coupled_cluster.fermionic_operator import FermionicOperator
 from slowquant.unitary_coupled_cluster.operators import G1_generalized, G2_generalized, a_op_spin
-from slowquant.unitary_coupled_cluster.util import iterate_t1, iterate_t2
+from slowquant.unitary_coupled_cluster.util import UpsStructure, iterate_t1, iterate_t2
 
 try:
     from slowquant.unitary_coupled_cluster.ci_sparse import UPSEngine, ups_theta_gradient
@@ -210,7 +210,7 @@ class _Layout:
 
 
 class FermionSimulator:
-    """Exact simulation of fUCC circuits (QI ansatz fUCCSD / fUCCD, JW) in the N-electron determinant space.
+    """Exact simulation of fUCC / gtUPS circuits (QI ansatz fUCCSD / fUCCD / gtups, JW) in the N-electron determinant space.
 
     Each circuit block (norm r_k, phase phi_k) is exp(theta_k T_k - theta_k^* T_k^dagger), theta_k = r_k e^{i phi_k};
     states and gradients come from the sparse UPS engine (cost ~ n_params x n_det instead of n_gates x 2^n_qubits).
@@ -218,22 +218,27 @@ class FermionSimulator:
     """
 
     def __init__(self, QI):
-        if type(QI.mapper) is not JordanWignerMapper or QI.ansatz not in ("fUCCSD", "fUCCD"):
-            raise ValueError("FermionSimulator: only fUCCSD / fUCCD with JW")
+        if type(QI.mapper) is not JordanWignerMapper or QI.ansatz not in ("fUCCSD", "fUCCD", "gtups"):
+            raise ValueError("FermionSimulator: only fUCCSD / fUCCD / gtups with JW")
         n, el = QI.num_spin_orbs, QI.num_elec
         self.n = n
         opt = QI.ansatz_options
         isc = opt.get("is_spin_conserving", True)
-        lay = _Layout()
-        for _ in range(opt.get("n_layers", 1)):
-            if opt.get("S", False):
-                for a, i in iterate_t1(QI.occ_spin_idx, QI.unocc_spin_idx, is_spin_conserving=isc):
-                    lay.excitation_indices.append((i, a))
-                    lay.excitation_operator_type.append("single")
-            if opt.get("D", False):
-                for a, i, b, j in iterate_t2(QI.occ_spin_idx, QI.unocc_spin_idx, is_spin_conserving=isc):
-                    lay.excitation_indices.append((i, j, a, b))
-                    lay.excitation_operator_type.append("double")
+        if QI.ansatz == "gtups":
+            lay = UpsStructure()
+            gopt = {"do_gqnp" if k == "do_qnp" else k: v for k, v in opt.items()}
+            lay.create_tiled(n // 2, gopt if gopt.get("do_gqnp", False) else {**gopt, "do_gtups": True})
+        else:
+            lay = _Layout()
+            for _ in range(opt.get("n_layers", 1)):
+                if opt.get("S", False):
+                    for a, i in iterate_t1(QI.occ_spin_idx, QI.unocc_spin_idx, is_spin_conserving=isc):
+                        lay.excitation_indices.append((i, a))
+                        lay.excitation_operator_type.append("single")
+                if opt.get("D", False):
+                    for a, i, b, j in iterate_t2(QI.occ_spin_idx, QI.unocc_spin_idx, is_spin_conserving=isc):
+                        lay.excitation_indices.append((i, j, a, b))
+                        lay.excitation_operator_type.append("double")
         nk = len(lay.excitation_indices)
         names = [str(p) for p in QI.circuit.parameters]
         if len(names) != 2 * nk:
