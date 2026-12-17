@@ -534,7 +534,7 @@ class FermionicOperator:
             l = len(op_key[0])
             phase_changes = (k * k - k + l * l - l) // 2
             sign = 1 - 2 * (phase_changes & 1)
-            operators[(op_key[1], op_key[0])] = fac * sign
+            operators[(op_key[1], op_key[0])] = fac.conjugate() * sign
         return FermionicOperator(operators)
 
     @property

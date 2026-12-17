@@ -8,6 +8,7 @@ from pyscf import cc
 import scipy.linalg
 from scipy.linalg import expm
 
+
 # from pyscf.x2c.x2c import dip_moment
 
 # from slowquant.unitary_coupled_cluster.unrestricted_ups_wavefunction import UnrestrictedWaveFunctionUPS
@@ -18,6 +19,24 @@ from slowquant.unitary_coupled_cluster.generalized_operator_state_algebra import
 from slowquant.unitary_coupled_cluster.generalized_operators import generalized_hamiltonian_full_space, generalized_hamiltonian_0i_0a, generalized_hamiltonian_1i_1a, generalized_one_elec_op_0i_0a, generalized_hamiltonian_2i_2a
 from slowquant.unitary_coupled_cluster.operators import a_op_spin
 from slowquant.molecularintegrals.integralfunctions import generalized_one_electron_transform
+
+def rene_orbitaler(WF, mol):
+    S, na = mol.intor("int1e_ovlp"), WF.num_active_spin_orbs
+    C, rdm = WF.c_mo.real, WF.rdm1.real
+    Sx = C.T @ np.kron([[0, 1], [1, 0]], S) @ C
+    Sz = C.T @ np.kron([[1, 0], [0, -1]], S) @ C
+
+    # Retningen, spinnet peger i
+    x, z = np.trace(rdm @ Sx[:na, :na]), np.trace(rdm @ Sz[:na, :na])
+    spin_op = (x * Sx + z * Sz) / np.hypot(x, z)
+
+    # Diagonalisér aktive og virtuelle hver for sig
+    Qa = np.linalg.eigh(10 * spin_op[:na, :na] + rdm)[1]
+    Qv = np.linalg.eigh(spin_op[na:, na:])[1]
+    Qa = Qa[:, np.argsort(-np.diag(Qa.T @ rdm @ Qa))]   # mest besatte først
+    Q = scipy.linalg.block_diag(Qa, Qv)
+    return (C @ Q).astype(complex), np.diag(Q.T @ spin_op @ Q)
+
 
 def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     """.........."""
@@ -49,7 +68,12 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
 
     # mf.scf()
     mf.kernel()
-    C_a, C_b = mf.mo_coeff               # hver (nao, nmo)
+    # C_a, C_b = mf.mo_coeff               # hver (nao, nmo)
+
+
+    C_a = np.load("h3_mo_a.npy")
+    C_b = np.load("h3_mo_b.npy")
+    theta = np.load("h3_thetas.npy")
 
     # 2) UHF -> spinor-format: α i lige kolonner (øverste AO-blok), β i ulige kolonner (nederste AO-blok)
     nao, nmo = C_a.shape
@@ -82,7 +106,7 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
 
     # print(c_u)
     # # Slowquant
-    # data = np.load("data_H3_UCCSD_03.npz")
+    # data = np.load("H3_no_spinflip_LR.npz")
     # c_mo, thetas_real, thetas_imag = data["c_mo"], data["thetas_real"], data["thetas_imag"]
     # coeff=np.array(c_mo, dtype=complex)
 
@@ -91,17 +115,18 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
         # mol.nelectron,
         active_space,
         C_spinor,
+        # coeff,
         mol,
         "fUCCSD",
         False, #Do x2c
         {"n_layers": 1, "is_spin_conserving" : True},
         include_active_kappa=True,
     )
-    np.random.seed(42)
-    ny_theta_real = np.random.uniform(-0.05, 0.05, len(WF.thetas))
+    np.random.seed(1)
+    # ny_theta_real = np.random.uniform(-0.05, 0.05, len(WF.thetas))
     ny_theta_imag = [0.0] * len(WF.thetas)
 
-    # ingen spin-flip i optimeringen 
+    # # ingen spin-flip i optimeringen 
     keep = [p % 2 == q % 2 for (p, q) in WF.kappa_spin_idx]       # kun spin-bevarende rotationer
     sel = lambda lst: [x for x, k in zip(lst, keep) if k]
     WF.kappa_spin_idx  = sel(WF.kappa_spin_idx)
@@ -113,29 +138,41 @@ def NR(geometry, basis, active_space, unit="bohr", charge=0, spin=0, c=137.036):
     "  q'er i LR:", len(WF.kappa_no_activeactive_spin_idx))   # LR-listen er uændret
 
 
-    WF.set_thetas(ny_theta_real, ny_theta_imag)
+    WF.set_thetas(theta, ny_theta_imag)
 
-    # WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
+    WF.run_wf_optimization_2step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
+
+    # print(WF.c_mo)
+    # E_før = WF.energy_elec
+    # C_ren, spin = rene_orbitaler(WF, mol)
+    # print(np.round(spin, 3))            # skal kun være +1 og -1
+
+    # WF = GeneralizedWaveFunctionUPS(active_space, C_ren, mol, "fUCCSD", False,
+    #         {"n_layers": 1, "is_spin_conserving": False}, include_active_kappa=True)
+    # WF.set_thetas([0.01] * len(WF.thetas), [0.0] * len(WF.thetas))
+    # WF.run_wf_optimization_2step("l-bfgs-b", orbital_optimization=False, tol=1e-12, maxiter=2000)
+    # print(E_før, WF.energy_elec)        # skal være ens
 
     # print("c_mo is real?", np.allclose(WF.c_mo.imag, 0))
 
     # print(WF.c_mo)
     print(WF.kappa_spin_idx)
-    WF.run_wf_optimization_1step("l-bfgs-b", orbital_optimization=True, tol=1e-10, maxiter = 2000)
-    # np.savez(
-    #     "H3_no_spinflip_LR2.npz",
-    #     c_mo=WF.c_mo,
-    #     thetas_real=WF.thetas_real,
-    #     thetas_imag=WF.thetas_imag
-    #     )
+    # WF.run_wf_optimization_2step("bfgs", orbital_optimization=True, tol=1e-10, maxiter = 2000)
+    np.savez(
+        "H3_no_spinflip_opt.npz",
+        c_mo=WF.c_mo,
+        thetas_real=WF.thetas_real,
+        thetas_imag=WF.thetas_imag
+        )
 
-    print("E_opt:", WF._energy_elec)
+    # print("E_opt:", WF._energy_elec)
     # print("E_opt: (+nuc!)", WF._energy_elec + e_nuc)
     
     # print(WF.ci_coeffs)
 
 
-    
+    # keep = [round(spin[p]) == round(spin[q]) for (p, q) in WF.kappa_no_activeactive_spin_idx]
+
     # dip_ao = build_x2c_pc_operator(mf, mol, "int1e_r", 'int1e_sprsp', c, x2c=False, picture_change=True)
 
     # Ingen spin-flip i LR-delen husk også at ændre i baseclass
