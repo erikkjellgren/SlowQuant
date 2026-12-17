@@ -174,3 +174,46 @@ def test_adjoint_gradient_and_hessian_match_parameter_shift():
     wf.parameter_shift = True
     assert np.abs(g - wf.theta_gradient(p)).max() < 1e-12
     assert np.abs(H - wf.theta_hessian(p)).max() < 1e-10
+
+
+def _exact_sampler(QI):
+    def run(paulis, parameters_list, bases=None):
+        bases = [None] * len(paulis) if bases is None else bases
+        out = []
+        for p, b in zip(paulis, bases):
+            qc = QI._measurement_circuit(p, b)
+            for par in parameters_list:
+                q = qc.assign_parameters(np.asarray(par, float))
+                q.remove_final_measurements()
+                out.append(dict(enumerate(Statevector(q).probabilities())))
+        QI.total_device_calls += 1
+        QI.total_paulis_evaluated += len(paulis) * len(parameters_list)
+        return out
+
+    return run
+
+
+def test_lr_single_batch_and_general_commuting_grouping():
+    mol, C = lih()
+    opt = {"n_layers": 1, "do_pp": True}
+    rng = np.random.default_rng(3)
+    out = {}
+    for mode in ("exact", "qwc", "gc"):
+        QI = QuantumInterface(Sampler(), "gtups", JordanWignerMapper(), ansatz_options=dict(opt))
+        wf = GeneralizedWaveFunctionCircuitDHF(
+            ((2, 2), 6), C, mol, QI, include_active_kappa=True, exact=mode == "exact", grouping="gc" if mode == "gc" else "qwc"
+        )
+        if mode == "exact":
+            n = len(wf.thetas) // 2
+            p = (rng.uniform(0, 0.3, n), rng.uniform(-1, 1, n))
+        wf.set_thetas(*p)
+        if mode != "exact":
+            QI.sampler_distributions = _exact_sampler(QI)
+        r = LinearResponseCircuitDirect(wf, "SD").get_properties(shieldings=True, sscc=True, tol=1e-9)
+        out[mode] = (wf.energy_elec, r["shieldings"], r["sscc"], QI.total_device_calls, QI.total_paulis_evaluated)
+    for mode, ncirc in (("qwc", 364), ("gc", 72)):
+        e, sig, k, calls, circuits = out[mode]
+        assert calls == 1 and circuits == ncirc
+        assert abs(e - out["exact"][0]) < 1e-10
+        assert np.abs(sig - out["exact"][1]).max() < 1e-6
+        assert np.abs(k - out["exact"][2]).max() < 1e-6

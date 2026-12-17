@@ -1,0 +1,33 @@
+# Step 2 (QPU): HAt shieldings on ibm_phoenix from the optimized step-1 parameters (no optimization on the device).
+# Run:  python run_4c_calculation.py input_4c_HAt_gtups_phoenix.inp   (needs a saved QiskitRuntimeService account)
+# Device work: 1 job with all RDM + LR Paulis (364 circuits with "qwc", 72 with "gc") + 1 M0 job (64 circuits).
+# Davidson and the response equations are classical (pivot Cholesky backend, same as step 1).
+{
+    "atom": "At 0 0 0; H 0 0 1.72",
+    "unit": "angstrom",
+    "basis": {"At": "dyall-cv3z", "H": "unc-cc-pvtz"},
+    "max_memory_MB": 32000,
+    "scf_conv_tol": 1e-9,
+    "cas": ((2, 2), 6),
+    "ansatz": "gtups",
+    "ansatz_options": {"n_layers": 1, "do_pp": True},
+    "include_active_kappa": True,
+    "mode": "circuit",
+    "circuit_lr_only": True,
+    "restart_npz": "HAt_gtups_classical.npz",
+    "circuit_backend": "ibm_phoenix",
+    "circuit_instance": None,
+    "circuit_shots": 15000,
+    "circuit_M0": True,
+    "circuit_postselection": True,
+    "circuit_grouping": "qwc",
+    "backend": "cd_pivots",
+    "pyscf_shieldings": False,
+    "pyscf_sscc": False,
+    "pyscf_td": None,
+    "lr_n_roots": 0,
+    "shieldings": True,
+    "sscc": False,
+    "lr_tol": 1e-6,
+    "output_npz": "HAt_gtups_phoenix.npz",
+}

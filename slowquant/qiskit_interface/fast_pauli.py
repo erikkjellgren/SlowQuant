@@ -8,7 +8,8 @@ import itertools
 
 import numpy as np
 import scipy.sparse as sp
-from qiskit.quantum_info import PauliList, SparsePauliOp, Statevector
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Pauli, PauliList, SparsePauliOp, StabilizerState, Statevector
 from qiskit_nature.second_q.mappers import JordanWignerMapper
 
 from slowquant.unitary_coupled_cluster.ci_spaces import get_indexing_generalized
@@ -58,6 +59,39 @@ def _label_to_xz(label):
 def xz_to_label(x, z, n):
     letters = {(0, 0): "I", (1, 0): "X", (0, 1): "Z", (1, 1): "Y"}
     return "".join(letters[(x >> j) & 1, (z >> j) & 1] for j in range(n - 1, -1, -1))
+
+
+def _independent(paulis):
+    """Symplectically independent subset (GF(2) elimination)."""
+    rows, out = [], []
+    for p in paulis:
+        v = np.concatenate((p.x, p.z)).astype(np.uint8)
+        for r, piv in rows:
+            if v[piv]:
+                v ^= r
+        nz = np.flatnonzero(v)
+        if len(nz):
+            rows.append((v, nz[0]))
+            out.append(p)
+    return out
+
+
+def group_gc(labels):
+    """General-commuting groups of Hermitian Pauli labels with a Clifford C per group: C^+ P C is diagonal.
+
+    Returns a list of (member indices, C or None); None (no basis change) for the Z-only group.
+    """
+    labels = list(labels)
+    zonly = [i for i, l in enumerate(labels) if "X" not in l and "Y" not in l]
+    rest = [i for i, l in enumerate(labels) if "X" in l or "Y" in l]
+    out = [(np.array(zonly), None)] if zonly else []
+    if rest:
+        pos = {labels[i]: i for i in rest}
+        for g in PauliList([labels[i] for i in rest]).group_commuting(qubit_wise=False):
+            gens = _independent([Pauli(l) for l in g.to_labels()])
+            C = StabilizerState.from_stabilizer_list(gens, allow_underconstrained=True).clifford
+            out.append((np.array([pos[l] for l in g.to_labels()]), C))
+    return out
 
 
 def group_qwc(xs, zs):
@@ -318,15 +352,20 @@ class FermionSimulator:
 class PauliEstimator:
     """Expectation values <X^x Z^z> of the QI circuit.
 
-    exact=True: statevector of the bound circuit (ideal simulation, fast). exact=False: QI sampler with
-    qubit-wise-commuting cliques, one device call per batch, QI error mitigation applied.
+    exact=True: statevector of the bound circuit (ideal simulation, fast). exact=False: QI sampler, one device
+    call per batch, QI error mitigation applied; grouping "qwc": qubit-wise-commuting cliques (single-qubit basis
+    changes), "gc": general-commuting sets measured after a Clifford basis change (far fewer circuits, a few more
+    two-qubit gates; Z-only Paulis stay in their own group, so post-selection still applies to them).
     Values are cached per parameter set; new Paulis are taken from already measured cliques when possible.
     """
 
-    def __init__(self, quantum_interface, exact=None):
+    def __init__(self, quantum_interface, exact=None, grouping="qwc"):
+        if grouping not in ("qwc", "gc"):
+            raise ValueError(f"grouping must be 'qwc' or 'gc', got {grouping}")
         self.QI = quantum_interface
         self.n = quantum_interface.num_qubits
         self.exact = quantum_interface.shots is None and not quantum_interface.ISA if exact is None else exact
+        self.grouping = grouping
         self._params = None
         self._cache = {}
         self._heads = []
@@ -505,6 +544,8 @@ class PauliEstimator:
         return out
 
     def _sampled(self, keys):
+        if self.grouping == "gc":
+            return self._sampled_gc(keys)
         n = self.n
         xs, zs = keys >> n, keys & ((1 << n) - 1)
         out = np.empty(len(keys), complex)
@@ -539,6 +580,49 @@ class PauliEstimator:
             _, _, k, p = self._heads[h]
             s = (xs[sel] | zs[sel])[:, None]
             out[sel] = (1 - 2 * _popcount_parity(k[None, :] & s)) @ p
+        return out * (-1j) ** np.bitwise_count(xs & zs)
+
+
+    def _sampled_gc(self, keys):
+        n = self.n
+        xs, zs = keys >> n, keys & ((1 << n) - 1)
+        labels = [xz_to_label(int(x), int(z), n) for x, z in zip(xs, zs)]
+        bits = np.array([[(v >> i) & 1 for i in range(n)] for v in np.concatenate((xs, zs))], dtype=np.int64)
+        sym = np.concatenate((bits[: len(keys)], bits[len(keys) :]), axis=1)
+        assign = -np.ones(len(keys), dtype=np.int64)
+        for h, (C, T, _, _) in enumerate(self._heads):
+            free = assign < 0
+            if C is None:
+                ok = xs == 0
+            else:
+                ok = ~((sym @ T) % 2)[:, :n].any(axis=1)
+            assign[free & ok] = h
+        new = np.where(assign < 0)[0]
+        if len(new):
+            groups = group_gc([labels[i] for i in new])
+            names = ["gc:" + ("Z" if C is None else "".join(map(str, C.tableau.view(np.uint8).ravel()))) for _, C in groups]
+            bases = [QuantumCircuit(n) if C is None else C.to_circuit().inverse() for _, C in groups]
+            QI = self.QI
+            distr = QI.sampler_distributions(names, [list(self._params)], bases)
+            if QI.mitigation_flags.do_M_mitigation:
+                QI._apply_M_mitigation(distr, QI.circuit)
+            if QI.mitigation_flags.do_postselection:
+                QI._apply_postselection(distr, ["Z" * n if C is None else "X" * n for _, C in groups], QI.ansatz_options)
+            for (mem, C), d in zip(groups, distr):
+                T = None if C is None else C.adjoint().symplectic_matrix.astype(np.int64)
+                k = np.fromiter(d.keys(), dtype=np.int64, count=len(d))
+                p = np.fromiter(d.values(), dtype=float, count=len(d))
+                self._heads.append((C, T, k, p))
+                assign[new[mem]] = len(self._heads) - 1
+        out = np.empty(len(keys), complex)
+        for i, h in enumerate(assign):
+            C, _, k, p = self._heads[h]
+            if C is None:
+                v, sign = zs[i], 1.0
+            else:
+                Q = Pauli(labels[i]).evolve(C, frame="h")
+                v, sign = int(np.dot(Q.z, 1 << np.arange(n))), (-1j) ** Q.phase
+            out[i] = sign * ((1 - 2 * _popcount_parity(k & v)) @ p)
         return out * (-1j) ** np.bitwise_count(xs & zs)
 
 

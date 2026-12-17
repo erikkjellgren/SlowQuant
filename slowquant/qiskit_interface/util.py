@@ -876,10 +876,7 @@ def postselection(
     Returns:
         Post-selected distribution.
     """
-    if "is_spin_conserving" in ansatz_options.keys():
-        is_spin_conserving = ansatz_options["is_spin_conserving"]
-        if not is_spin_conserving:
-            print("WARNING: Operators are not spin conserving.")  # AWE
+    is_spin_conserving = ansatz_options.get("is_spin_conserving", False)
 
     new_dist = {}
     prob_sum = 0.0

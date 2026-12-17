@@ -32,7 +32,8 @@ class LinearResponseCircuitDirect(LinearResponseDirect):
     r"""Integral-direct naive linear response for GeneralizedWaveFunctionCircuitDHF, quantum-hardware compatible.
 
     Same E2/S and property expressions as LinearResponseDirect. Everything taken from the device is a Pauli
-    expectation value of the reference circuit, measured in one batch:
+    expectation value of the reference circuit, measured in one batch together with the RDM Paulis
+    (one device call plus the M0 calibration when used; Davidson and response solves are classical):
     RDM1/RDM2, K1[j,t,u] = <[E_tu, G_j]>, K2[j,t,u,v,w] = <[e_tuvw, G_j]> (at most 3-body) and the GG matrices
     A_kl = <[G_k^+, [H, G_l]]> (symmetrized), B_kl = <[G_k^+, [H, G_l^+]]>, S_kl = <[G_k^+, G_l]> (4-body).
     G_j^+ quantities follow from <[O, G^+]> = -<[O^+, G]>^*.
@@ -60,7 +61,19 @@ class LinearResponseCircuitDirect(LinearResponseDirect):
         if "d" in excitations:
             G_ops += [G2(i, j, a, b) for a, i, b, j in iterate_t2(occ, unocc, is_spin_conserving=False)]
         self.G_ops = G_ops
+        self.nG = len(G_ops)
+        self._chunk = chunk
         ds = self.ds = wf.ds
+        shift = wf.active_spin_idx[0]
+        self.pairs = (
+            [(k, t) for k, G in enumerate(G_ops) for t in sorted({i - shift for key in G.operators for i, _ in key})]
+            if symmetrize_qG
+            else []
+        )
+        self._keys = None
+        if not wf.estimator.exact:
+            self._keys = self._lr_keys()
+            wf.estimator(np.union1d(wf.pmap.keys, self._keys))
         ds.set_rdms(wf.rdm1, wf.rdm2)
         ds.response_tensors()
         timing_line("Response integrals", time.time() - t0)
@@ -77,13 +90,8 @@ class LinearResponseCircuitDirect(LinearResponseDirect):
         self.nq, self.nG = len(self.q_idx), len(G_ops)
         self.n = self.nq + self.nG
         print(key_value("LR operators", f"{self.nq} orbital, {self.nG} active-space"))
-        self._chunk = chunk
-        shift = wf.active_spin_idx[0]
-        self.pairs = (
-            [(k, t) for k, G in enumerate(G_ops) for t in sorted({i - shift for key in G.operators for i, _ in key})]
-            if symmetrize_qG and self.nq
-            else []
-        )
+        if not self.nq:
+            self.pairs = []
         self._measure_active_space()
         self.DA, self.DB = self._cross_terms_measured()
         timing_line("Linear response setup", time.time() - t0)
@@ -158,6 +166,18 @@ class LinearResponseCircuitDirect(LinearResponseDirect):
                     )
                     yield name, rows[a][ia] * nG + l, k, c
 
+    def _lr_keys(self):
+        """All Pauli keys the active-space LR quantities need (union over _terms)."""
+        keys = [np.zeros(0, np.int64)]
+        acc = 0
+        for _, _, k, _ in self._terms():
+            keys.append(np.unique(k))
+            acc += len(k)
+            if acc > 20 * self._chunk:
+                keys = [np.unique(np.concatenate(keys))]
+                acc = 0
+        return np.unique(np.concatenate(keys))
+
     def _measure_active_space(self):
         t0 = time.time()
         na, nG = self.wf.pmap.na, self.nG
@@ -187,15 +207,7 @@ class LinearResponseCircuitDirect(LinearResponseDirect):
             for name, idx, k, c in self._terms():
                 add(name, idx, c * est._exact(k, psi))
         else:
-            keys = [np.zeros(0, np.int64)]
-            acc = 0
-            for _, _, k, _ in self._terms():
-                keys.append(np.unique(k))
-                acc += len(k)
-                if acc > 20 * self._chunk:
-                    keys = [np.unique(np.concatenate(keys))]
-                    acc = 0
-            keys = np.unique(np.concatenate(keys))
+            keys = self._keys if self._keys is not None else self._lr_keys()
             vals = est(keys)
             print(key_value("Active-space LR quantities", f"{len(keys)} Paulis measured, {time.time() - t0:.1f} s"))
             for name, idx, k, c in self._terms():

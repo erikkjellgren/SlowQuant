@@ -43,6 +43,7 @@ class GeneralizedWaveFunctionCircuitDHF(GeneralizedWaveFunctionUPS):
         include_active_kappa: bool = False,
         direct=None,
         exact: bool | None = None,
+        grouping: str = "qwc",
     ) -> None:
         super().__init__(
             cas, np.asarray(mo_coeffs, dtype=complex), mol, [], False, "adapt", {}, include_active_kappa
@@ -64,7 +65,7 @@ class GeneralizedWaveFunctionCircuitDHF(GeneralizedWaveFunctionUPS):
         Rr, Rp = self.QI.grad_param_R_r, self.QI.grad_param_R_phi
         self.R = np.array([Rr[n] if n in Rr else Rp[n] for n in self.QI.param_names], dtype=int)
         self.pmap = FermionPauliMap(self.QI, self.num_active_spin_orbs)
-        self.estimator = PauliEstimator(self.QI, exact)
+        self.estimator = PauliEstimator(self.QI, exact, grouping)
         n = self.QI.circuit.num_parameters // 2
         self._thetas_real = [0.0] * n
         self._thetas_imag = [0.0] * n

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import basis_set_exchange as bse
 import numpy as np
 import pyscf
-from pyscf import scf, tdscf
+from pyscf import gto, scf, tdscf
 from pyscf.data import nist
 from pyscf.prop import nmr, ssc
 from pyscf.scf import hf
@@ -21,7 +21,7 @@ from slowquant.unitary_coupled_cluster.printing import info_block, key_value, ro
 settings = {
     "atom": "H 1.0215 -0.0252 0.5645; H 1.1785 -0.5748 1.0355",
     "unit": "angstrom",
-    "basis": "dyall-v2z",
+    "basis": "dyall-v2z",  # one name, or per element {"At": "dyall-cv3z", "H": "unc-cc-pvtz"}; "unc-" = uncontracted
     "charge": 0,
     "spin": 0,
     "nucmod": "gaussian",
@@ -40,6 +40,7 @@ settings = {
     "ansatz_options": {"n_layers": 1, "is_spin_conserving": False},  # gtups: n_layers, is_spin_conserving, do_pp, skip_last_singles
     "include_active_kappa": True,
     "restart_npz": None,
+    "kramers_pair_order": None,  # e.g. [0, 3, 4, 1, 2, 5]: reorder electronic DHF Kramers pairs (0-based) before the WF (= DIRAC .POST SCF REORDER MO minus 1); ignored on restart
     "initial_theta_amplitude": 0.0,
     "seed": 42,
     "backend": "cholesky",  # "cholesky" (stored vectors), "cd_pivots" (pivots only), "df", "direct" (exact)
@@ -60,6 +61,12 @@ settings = {
     "theta_maxiter": 1000,
     "circuit_shots": None,
     "circuit_exact": None,
+    "circuit_backend": None,  # None: local Aer sampler; IBM backend name (e.g. "ibm_phoenix"): SamplerV2 on hardware (saved QiskitRuntimeService account)
+    "circuit_instance": None,  # IBM instance (CRN or name); None: default of the saved account
+    "circuit_M0": False,  # M0 read-out mitigation (ansatz at theta = 0, 2**n_qubits calibration circuits, one job)
+    "circuit_postselection": False,  # particle-number post-selection of Z-only measurements
+    "circuit_grouping": "qwc",  # "qwc": qubit-wise cliques; "gc": general-commuting sets + Clifford basis change (5x fewer circuits, ~20 more CZ each)
+    "circuit_lr_only": False,  # True: no OO on the device; c_mo + parameters from restart_npz, RDMs and LR quantities in one job
     "circuit_theta_method": "l-bfgs-b",
     "circuit_orbital_maxiter": 50,
     "lr_excitations": "SD",
@@ -93,10 +100,18 @@ s = settings
 info_block("Settings", [(k, str(v)) for k, v in s.items()])
 hf.remove_overlap_zero_eigenvalue = False
 elements = sorted({a.split()[0] for a in s["atom"].split(";") if a.strip()})
+
+
+def basis_for(el, name):
+    unc = name.startswith("unc-")
+    b = gto.load(bse.get_basis(name[4:] if unc else name, elements=[el], fmt="nwchem"), el)
+    return gto.uncontract(b) if unc else b
+
+
 with timed("molecule"):
     mol = pyscf.M(
         atom=s["atom"],
-        basis=bse.get_basis(s["basis"], elements=elements, fmt="nwchem"),
+        basis={el: basis_for(el, s["basis"][el] if isinstance(s["basis"], dict) else s["basis"]) for el in elements},
         unit=s["unit"],
         charge=s["charge"],
         spin=s["spin"],
@@ -151,7 +166,10 @@ if s["pyscf_td"] and s["lr_n_roots"] > 0:
 C = np.array(mf.mo_coeff, dtype=complex)
 restart = np.load(s["restart_npz"]) if s["restart_npz"] else None
 if restart is not None:
-    C = restart["c_mo"]
+    C = np.array(restart["c_mo"], dtype=complex)
+elif s["kramers_pair_order"]:
+    n2, order = mol.nao_2c(), s["kramers_pair_order"]
+    C[:, n2 : n2 + 2 * len(order)] = C[:, [n2 + 2 * p + q for p in order for q in (0, 1)]]
 
 with timed("integral backend"):
     if s["backend"] in ("cholesky", "cd_pivots"):
@@ -188,15 +206,26 @@ with timed("wave function setup"):
             LinearResponseCircuitDirect,
         )
 
+        if s["circuit_backend"] is None:
+            sampler = Sampler()
+        else:
+            from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
+
+            service = QiskitRuntimeService(instance=s["circuit_instance"]) if s["circuit_instance"] else QiskitRuntimeService()
+            sampler = SamplerV2(mode=service.backend(s["circuit_backend"]))
         QI = QuantumInterface(
-            Sampler(), s["ansatz"], JordanWignerMapper(), ansatz_options=dict(s["ansatz_options"]), shots=s["circuit_shots"]
+            sampler, s["ansatz"], JordanWignerMapper(), ansatz_options=dict(s["ansatz_options"]), shots=s["circuit_shots"],
+            do_M_ansatz0=s["circuit_M0"], do_postselection=s["circuit_postselection"],
         )
         WF = GeneralizedWaveFunctionCircuitDHF(
-            s["cas"], C, mol, QI, include_active_kappa=s["include_active_kappa"], direct=direct, exact=s["circuit_exact"]
+            s["cas"], C, mol, QI, include_active_kappa=s["include_active_kappa"], direct=direct, exact=s["circuit_exact"],
+            grouping=s["circuit_grouping"],
         )
         n = len(WF.thetas) // 2
-        if restart is not None:
+        if restart is not None and "circuit_parameters" in restart:
             WF.set_thetas(restart["circuit_parameters"][:n], restart["circuit_parameters"][n:])
+        elif restart is not None:
+            WF.set_thetas_initial(restart["thetas_real"], restart["thetas_imag"])
         elif s["initial_theta_amplitude"] > 0:
             a = s["initial_theta_amplitude"]
             WF.set_thetas_initial(rng.uniform(-a, a, n), rng.uniform(-a, a, n))
@@ -213,8 +242,21 @@ with timed("wave function setup"):
             a = s["initial_theta_amplitude"]
             WF.set_thetas(list(rng.uniform(-a, a, n)), list(rng.uniform(-a, a, n)))
 
+if restart is not None:
+    WF._set_orbitals(np.array(restart["c_mo"], dtype=complex))  # saved orbitals are already in perfect-pairing order
+
+LR = None
+lr_only = s["mode"] == "circuit" and s["circuit_lr_only"]
+if lr_only:
+    if restart is None:
+        raise ValueError("circuit_lr_only needs restart_npz with c_mo and circuit_parameters or thetas_real/thetas_imag")
+    with timed("linear response setup"):
+        LR = LinearResponseCircuitDirect(WF, s["lr_excitations"], symmetrize_qG=s["lr_symmetrize_qG"])
+    print(key_value("Device calls / circuits / shots", f"{QI.total_device_calls} / {QI.total_paulis_evaluated} / {QI.total_shots_used}"))
 with timed("wave function optimization"):
-    if s["mode"] == "circuit":
+    if lr_only:
+        pass
+    elif s["mode"] == "circuit":
         WF.run_wf_optimization_2step_DHF(
             tol=s["oo_tol"],
             maxiter=s["oo_maxiter"],
@@ -240,11 +282,12 @@ np.savez(s["output_npz"], **out)
 print(key_value("MO coefficients and thetas saved", s["output_npz"]))
 
 if s["shieldings"] or s["sscc"] or s["lr_n_roots"] > 0:
-    with timed("linear response setup"):
-        if s["mode"] == "circuit":
-            LR = LinearResponseCircuitDirect(WF, s["lr_excitations"], symmetrize_qG=s["lr_symmetrize_qG"])
-        else:
-            LR = LinearResponseDirect(WF, s["lr_excitations"], symmetrize_qG=s["lr_symmetrize_qG"], two_level=s["lr_two_level"])
+    if LR is None:
+        with timed("linear response setup"):
+            if s["mode"] == "circuit":
+                LR = LinearResponseCircuitDirect(WF, s["lr_excitations"], symmetrize_qG=s["lr_symmetrize_qG"])
+            else:
+                LR = LinearResponseDirect(WF, s["lr_excitations"], symmetrize_qG=s["lr_symmetrize_qG"], two_level=s["lr_two_level"])
     if s["backend"] == "cholesky":
         if s["shieldings"] and not direct.cd_jk:
             print(key_value("Cholesky vectors", "kept for the CD-GIAO step (overwritten and released there)"))

@@ -1,0 +1,28 @@
+# Step 1 (classical, cluster): 4c oo-gtUPS for HAt + classical shieldings; saves c_mo and thetas for the QPU run.
+# Run:  python run_4c_calculation.py input_4c_HAt_gtups_classical.inp
+# Set your geometry (R below is a placeholder). One perfect-pairing gtUPS layer is exact for CAS((2,2),6).
+# Fix the active space explicitly: check the DHF Kramers-pair order and set kramers_pair_order (0-based,
+# = DIRAC .POST SCF REORDER MO minus 1) and keep initial_theta_amplitude 0.0 so the run lands in a defined minimum.
+{
+    "atom": "At 0 0 0; H 0 0 1.72",
+    "unit": "angstrom",
+    "basis": {"At": "dyall-cv3z", "H": "unc-cc-pvtz"},
+    "max_memory_MB": 32000,
+    "scf_conv_tol": 1e-9,
+    "cas": ((2, 2), 6),
+    "ansatz": "gtups",
+    "ansatz_options": {"n_layers": 1, "do_pp": True},
+    "include_active_kappa": True,
+    "kramers_pair_order": None,
+    "initial_theta_amplitude": 0.0,
+    "oo_method": "2step",
+    "backend": "cd_pivots",
+    "pyscf_shieldings": True,
+    "pyscf_sscc": False,
+    "pyscf_td": None,
+    "lr_n_roots": 0,
+    "shieldings": True,
+    "sscc": False,
+    "lr_tol": 1e-6,
+    "output_npz": "HAt_gtups_classical.npz",
+}

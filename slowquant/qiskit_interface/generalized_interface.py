@@ -528,10 +528,14 @@ class QuantumInterface:
             )
 
         # Transpile X and Y measurement gates: only translation to basis gates and optimization.
-        self._transp_xy = [
-            self._pass_manager.optimization.run(self._pass_manager.translation.run(to_CBS_measurement("X"))),
-            self._pass_manager.optimization.run(self._pass_manager.translation.run(to_CBS_measurement("Y"))),
-        ]
+        def xy(op):
+            qc = self._pass_manager.translation.run(to_CBS_measurement(op))
+            try:
+                return self._pass_manager.optimization.run(qc)
+            except ValueError:  # newer qiskit: optimization stage needs a full layout
+                return qc
+
+        self._transp_xy = [xy("X"), xy("Y")]
 
         return circuit_return
 
@@ -1436,33 +1440,52 @@ class QuantumInterface:
                 dist[key] /= self._circuit_multipl
         return dist_combined
 
-    def _measurement_circuit(self, pauli: str) -> QuantumCircuit:
-        """Ansatz circuit with basis change and measurement for one Pauli (clique head), built once and cached."""
+    def _measurement_circuit(self, pauli: str, basis: QuantumCircuit | None = None) -> QuantumCircuit:
+        """Ansatz circuit with basis change and measurement, built once and cached.
+
+        basis None: single-qubit basis change for the Pauli (clique head). Otherwise pauli is only the cache key
+        and basis is a logical n-qubit circuit (e.g. a Clifford diagonalizing a commuting set) applied before
+        measuring all qubits; with ISA it is transpiled onto the ansatz qubits (routing allowed).
+        """
         if pauli not in self._meas_circuits:
             circuit = self.circuit
-            if self.ISA:
+            if basis is None:
+                if self.ISA:
+                    measurement_indices = (
+                        circuit.layout.final_index_layout() if circuit.layout is not None else np.arange(self.num_qubits)
+                    )
+                    qc = circuit.compose(to_CBS_measurement(pauli, self._transp_xy), qubits=measurement_indices)
+                    qc.add_register(ClassicalRegister(self.num_qubits, name="meas"))
+                    qc.measure(measurement_indices, np.arange(self.num_qubits))
+                else:
+                    qc = circuit.compose(to_CBS_measurement(pauli))
+                    qc.measure_all()
+            elif self.ISA:
+                tb = self._finalfixedlayout_pm.run(basis)
                 measurement_indices = (
-                    circuit.layout.final_index_layout() if circuit.layout is not None else np.arange(self.num_qubits)
+                    tb.layout.final_index_layout() if tb.layout is not None else np.arange(self.num_qubits)
                 )
-                qc = circuit.compose(to_CBS_measurement(pauli, self._transp_xy), qubits=measurement_indices)
+                qc = circuit.compose(tb)
                 qc.add_register(ClassicalRegister(self.num_qubits, name="meas"))
                 qc.measure(measurement_indices, np.arange(self.num_qubits))
             else:
-                qc = circuit.compose(to_CBS_measurement(pauli))
+                qc = circuit.compose(basis)
                 qc.measure_all()
             self._meas_circuits[pauli] = qc
         return self._meas_circuits[pauli]
 
     def sampler_distributions(
-        self, paulis: list[str], parameters_list: list[list[float]]
+        self, paulis: list[str], parameters_list: list[list[float]], bases: list | None = None
     ) -> list[dict[int, float]]:
         """Distributions of the ansatz circuit measured in the bases of several Paulis for several parameter sets.
 
         One device call. Measurement circuits are cached and parameter sets are passed as sweeps (no circuit
         copies per parameter set). Returns distributions ordered Pauli-major: [P0 p0, P0 p1, ..., P1 p0, ...].
+        bases: optional basis-change circuits (see _measurement_circuit); paulis are then cache keys.
         """
         shots = self.max_shots_per_run if self._circuit_multipl > 1 else self.shots
-        circuits = [self._measurement_circuit(p) for p in paulis]
+        bases = [None] * len(paulis) if bases is None else bases
+        circuits = [self._measurement_circuit(p, b) for p, b in zip(paulis, bases)]
         npar = len(parameters_list)
         if isinstance(self._primitive, BaseSamplerV2):
             pubs = [(qc, np.array(parameters_list, dtype=float)) for qc in circuits] * self._circuit_multipl
