@@ -26,9 +26,9 @@ settings = {
     "spin": 0,
     "nucmod": "gaussian",
     "max_memory_MB": 4000,
-    "scf_conv_tol": 1e-11,
-    "scf_direct_scf_tol": 1e-10,
-    "scf_max_cycle": 100,
+    "scf_conv_tol": 1e-9,
+    "scf_direct_scf_tol": 1e-9,
+    "scf_max_cycle": 500,
     "pyscf_shieldings": True,
     "pyscf_sscc": True,
     "pyscf_td": "TDA",
@@ -44,7 +44,7 @@ settings = {
     "initial_theta_amplitude": 0.0,
     "seed": 42,
     "backend": "cholesky",  # "cholesky" (stored vectors), "cd_pivots" (pivots only), "df", "direct" (exact)
-    "screen_tol": 1e-10,
+    "screen_tol": 1e-13,
     "cd_tol": 1e-8,
     "cd_span": 1e-2,
     "cd_jk": False,
@@ -55,14 +55,17 @@ settings = {
     "jk_backend": "exact",  # "exact" or "df_ssss": J/K with density-fitted (SS|SS) (df_auxbasis/df_beta), MO integrals from "backend"
     "ssss": "full",
     "oo_method": "1step",
-    "oo_tol": 1e-6,
+    "oo_tol": 1e-5,
     "oo_maxiter": 100,
-    "theta_gtol": 1e-9,
+    "theta_gtol": 1e-5,
     "theta_maxiter": 1000,
     "circuit_shots": None,
     "circuit_exact": None,
-    "circuit_backend": None,  # None: local Aer sampler; IBM backend name (e.g. "ibm_phoenix"): SamplerV2 on hardware (saved QiskitRuntimeService account)
+    "circuit_backend": None,  # None: local Aer; "ibm_phoenix"/"least_busy": IBM; "fake_nighthawk" etc.: local
+    "circuit_channel": "ibm_quantum_platform",
+    "circuit_token": None,  # None: saved account (QiskitRuntimeService.save_account)
     "circuit_instance": None,  # IBM instance (CRN or name); None: default of the saved account
+    "circuit_fake_noise": True,  # fake backends; False: noiseless, same gates and layout as the device
     "circuit_M0": False,  # M0 read-out mitigation (ansatz at theta = 0, 2**n_qubits calibration circuits, one job)
     "circuit_postselection": False,  # particle-number post-selection of Z-only measurements
     "circuit_grouping": "qwc",  # "qwc": qubit-wise cliques; "gc": general-commuting sets + Clifford basis change (5x fewer circuits, ~20 more CZ each)
@@ -197,7 +200,6 @@ with timed("integral backend"):
 rng = np.random.default_rng(s["seed"])
 with timed("wave function setup"):
     if s["mode"] == "circuit":
-        from qiskit_aer.primitives import Sampler
         from qiskit_nature.second_q.mappers import JordanWignerMapper
 
         from slowquant.qiskit_interface.generalized_circuit_wavefunction_DHF import GeneralizedWaveFunctionCircuitDHF
@@ -206,13 +208,33 @@ with timed("wave function setup"):
             LinearResponseCircuitDirect,
         )
 
-        if s["circuit_backend"] is None:
+        backend = s["circuit_backend"]
+        if backend is None:
+            from qiskit_aer.primitives import Sampler  # V1: counts only (V2 stores every shot)
+
             sampler = Sampler()
         else:
             from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
 
-            service = QiskitRuntimeService(instance=s["circuit_instance"]) if s["circuit_instance"] else QiskitRuntimeService()
-            sampler = SamplerV2(mode=service.backend(s["circuit_backend"]))
+            if backend.startswith("fake_"):
+                from qiskit_ibm_runtime.fake_provider import FakeProviderForBackendV2
+
+                device = FakeProviderForBackendV2().backend(backend)
+                if not s["circuit_fake_noise"]:
+                    from qiskit_aer import AerSimulator
+
+                    device = AerSimulator.from_backend(device, noise_model=None)
+            else:
+                service = QiskitRuntimeService(
+                    channel=s["circuit_channel"], token=s["circuit_token"], instance=s["circuit_instance"]
+                )
+                device = (
+                    service.least_busy(operational=True, simulator=False)
+                    if backend == "least_busy"
+                    else service.backend(backend)
+                )
+            print(key_value("Quantum device", device.name))
+            sampler = SamplerV2(mode=device)
         QI = QuantumInterface(
             sampler, s["ansatz"], JordanWignerMapper(), ansatz_options=dict(s["ansatz_options"]), shots=s["circuit_shots"],
             do_M_ansatz0=s["circuit_M0"], do_postselection=s["circuit_postselection"],
